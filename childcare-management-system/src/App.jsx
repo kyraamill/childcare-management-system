@@ -3,6 +3,8 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 import LoginPage from "./pages/login-page";
 import AdministratorPage from "./pages/administrator-page";
 
+//uses Router to navigate between pages
+//after making a new page, add the route here for it to be recognized
 function App() {
   return (
     <BrowserRouter>
