@@ -2,6 +2,7 @@
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import LoginPage from "./pages/login-page";
 import AdministratorPage from "./pages/administrator-page";
+import AddRequestPage from "./pages/add-requests-page";
 
 //uses Router to navigate between pages
 //after making a new page, add the route here for it to be recognized
@@ -11,6 +12,7 @@ function App() {
       <Routes>
         <Route path="/" element={<LoginPage />} />
         <Route path="/administrator" element={<AdministratorPage />} />
+        <Route path = "/add-requests" element={<AddRequestPage/>}></Route>
       </Routes>
     </BrowserRouter>
   );
