@@ -1,7 +1,9 @@
 //functions as dashboard for administrator, needs finishing details like better text styling and possibly background colors
 
+import { useState } from "react";
 import { AdministratorOptions } from "../components/AdministratorOptions";
 function AdministratorPage() {
+
   return (
     <main className="administrator-page">
       <p className="eyebrow">Smart Children</p>
