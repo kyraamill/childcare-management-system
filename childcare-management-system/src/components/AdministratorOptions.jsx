@@ -4,20 +4,27 @@ import { useState } from "react";
 export const AdministratorOptions = () => {
 
     //variable set to 3 for frontend example, will change once backend is implemented
-    const userRequests = 3;
+    const userAddRequests = 3;
+    const userRemoveRequests = 1;
 
     
 
     return(
         <nav className="administrator-menu" aria-label="Administrator options">
             <button className="administrator-menu-button" type="button">
-                <span className="administrator-request-count" aria-label={`${userRequests} requests in queue`}>
-                    {userRequests}
+                <span className="administrator-request-count" aria-label={`${userAddRequests} requests in queue`}>
+                    {userAddRequests}
                 </span>
                 <span>View Requests to Add Users</span>
             </button>
             <button className="administrator-menu-button" type="button">
                 View User Profiles
+            </button>
+             <button className="administrator-menu-button" type="button">
+                <span className="administrator-request-count" aria-label={`${userRemoveRequests} requests in queue`}>
+                    {userRemoveRequests}
+                </span>
+                <span>View Requests to Remove Users</span>
             </button>
         </nav>
     );
