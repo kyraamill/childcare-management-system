@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { CreateAccountMenu } from "./CreateAccountMenu";
 
 export const Login = () => {
 
@@ -35,9 +36,8 @@ export const Login = () => {
     }
 
     return (
-        //actual ui for the login form
-        //right now create account does nothing (need to ask further questions before implementing it)
-        <form className="login-form" onSubmit={handleSubmit}>
+        <>
+            <form className="login-form" onSubmit={handleSubmit}>
                     <label htmlFor="username">Username</label>
                     <input
                         id="username"
@@ -68,7 +68,8 @@ export const Login = () => {
                     />
                     {errors.password && <p id="password-error" className="field-error">{errors.password}</p>}
                     <button className = "login-button" type="submit">Log In</button>
-                    <button className = "create-account-button" type ="button">Create Account</button>
-        </form>
+            </form>
+            <CreateAccountMenu></CreateAccountMenu>
+        </>
     );
 };

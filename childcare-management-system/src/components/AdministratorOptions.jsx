@@ -1,8 +1,12 @@
+import { useState } from "react";
+
 
 export const AdministratorOptions = () => {
 
     //variable set to 3 for frontend example, will change once backend is implemented
     const userRequests = 3;
+
+    
 
     return(
         <nav className="administrator-menu" aria-label="Administrator options">
