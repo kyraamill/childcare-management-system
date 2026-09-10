@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 
@@ -13,7 +12,7 @@ export const AdministratorOptions = () => {
 
     return(
         <nav className="administrator-menu" aria-label="Administrator options">
-            <button className="administrator-menu-button" type="button" onClick={navigate("/add-requests")}>
+            <button className="administrator-menu-button" type="button" onClick={() => navigate("/add-requests")}>
                 <span className="administrator-request-count" aria-label={`${userAddRequests} requests in queue`}>
                     {userAddRequests}
                 </span>
