@@ -550,6 +550,117 @@ code {
   text-align: center;
 }
 
+.users-page {
+  min-height: 100svh;
+  box-sizing: border-box;
+  padding: 48px 24px 64px;
+  background: linear-gradient(135deg, #fff 0%, #e9fbf6 100%);
+}
+
+.users-header,
+.users-workspace {
+  width: min(100%, 1040px);
+  margin-right: auto;
+  margin-left: auto;
+}
+
+.users-header {
+  text-align: left;
+}
+
+.users-header h1 {
+  margin: 8px 0;
+}
+
+.users-workspace {
+  display: grid;
+  grid-template-columns: minmax(240px, 0.8fr) minmax(0, 1.4fr);
+  gap: 20px;
+  margin-top: 36px;
+  text-align: left;
+}
+
+.user-search-panel,
+.user-details-panel {
+  min-height: 390px;
+  padding: 28px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  box-shadow: var(--shadow);
+  box-sizing: border-box;
+}
+
+.user-search-form {
+  display: grid;
+  gap: 8px;
+}
+
+.user-search-form label {
+  color: var(--text-h);
+  font-weight: 700;
+}
+
+.user-search-controls {
+  display: flex;
+  gap: 8px;
+}
+
+.user-search-controls input {
+  min-width: 0;
+  flex: 1;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font: inherit;
+}
+
+.user-search-button {
+  width: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 10px 16px;
+}
+
+.user-result-count {
+  margin-top: 24px;
+  color: #5d5a63;
+  font-size: 0.85rem;
+}
+
+.user-list {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.user-list-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 10px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  color: var(--text);
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.user-list-item:hover,
+.user-list-item:focus-visible,
+.user-list-item.selected {
+  border-color: var(--turquoise);
+  background: #eefbf7;
+  outline: none;
+}
+
+.user-details-panel h2 {
+  margin: 0;
+}
+
 .no-selection h2 {
   margin-bottom: 8px;
 }
@@ -571,9 +682,24 @@ code {
     grid-template-columns: 1fr;
   }
 
+  .users-page {
+    padding: 28px 16px 40px;
+  }
+
+  .users-workspace {
+    grid-template-columns: 1fr;
+  }
+
   .request-queue-panel,
-  .request-details-panel {
+  .request-details-panel,
+  .user-search-panel,
+  .user-details-panel {
     min-height: 0;
     padding: 20px;
+  }
+
+  .user-search-controls {
+    align-items: stretch;
+    flex-direction: column;
   }
 }

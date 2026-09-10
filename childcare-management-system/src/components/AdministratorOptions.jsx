@@ -18,7 +18,7 @@ export const AdministratorOptions = () => {
                 </span>
                 <span>View Requests to Add Users</span>
             </button>
-            <button className="administrator-menu-button" type="button">
+            <button className="administrator-menu-button" type="button" onClick={() => navigate("/user-search")}>
                 View User Profiles
             </button>
              <button className="administrator-menu-button" type="button" onClick={() => navigate("/delete-requests")}>
