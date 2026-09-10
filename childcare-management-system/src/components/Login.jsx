@@ -69,7 +69,7 @@ export const Login = () => {
                     {errors.password && <p id="password-error" className="field-error">{errors.password}</p>}
                     <button className = "login-button" type="submit">Log In</button>
             </form>
-            <CreateAccountMenu></CreateAccountMenu>
+            <CreateAccountMenu showCreateAccount showChangePassword={false}></CreateAccountMenu>
         </>
     );
 };

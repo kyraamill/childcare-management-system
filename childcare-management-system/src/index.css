@@ -206,6 +206,11 @@ body {
   font-weight: 600;
 }
 
+.change-password-form label,
+.change-password-form input {
+  color: #000;
+}
+
 .create-account-form input {
   box-sizing: border-box;
   width: 100%;
