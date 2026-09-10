@@ -27,6 +27,9 @@ export const AdministratorOptions = () => {
                 </span>
                 <span>View Requests to Remove Users</span>
             </button>
+            <button className="administrator-menu-button" type="button" onClick={() => navigate("/")}>
+                <span>Log out</span>
+            </button>
         </nav>
     );
 };
