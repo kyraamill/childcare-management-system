@@ -41,6 +41,9 @@ function AddRequestPage() {
 
 	function handleDecision(decision) {
 		if (!selectedRequest) return;
+		const action = decision === "approved" ? "approve" : "deny";
+		const isConfirmed = window.confirm(`Are you sure you want to ${action} ${selectedRequest.firstName} ${selectedRequest.lastName}'s request?`);
+		if (!isConfirmed) return;
 
 		const requestIndex = requests.findIndex((request) => request.id === selectedRequest.id);
 		const nextRequest = requests[requestIndex + 1] || requests[requestIndex - 1];

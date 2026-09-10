@@ -21,7 +21,7 @@ export const AdministratorOptions = () => {
             <button className="administrator-menu-button" type="button">
                 View User Profiles
             </button>
-             <button className="administrator-menu-button" type="button">
+             <button className="administrator-menu-button" type="button" onClick={() => navigate("/delete-requests")}>
                 <span className="administrator-request-count" aria-label={`${userRemoveRequests} requests in queue`}>
                     {userRemoveRequests}
                 </span>
