@@ -146,14 +146,14 @@ function UserSearch() {
 							<form className="user-edit-form" onSubmit={handleEditSubmit}>
 								<p className="eyebrow">Edit user account</p>
 								<div className="user-edit-fields">
-									<label>First name<input name="firstName" value={editedUser.firstName} onChange={handleEditChange} required /></label>
-									<label>Last name<input name="lastName" value={editedUser.lastName} onChange={handleEditChange} required /></label>
-									<label>Username<input name="username" value={editedUser.username} onChange={handleEditChange} required /></label>
-									<label>Email address<input name="email" type="email" value={editedUser.email} onChange={handleEditChange} required /></label>
-									<label>Home address<input name="address" value={editedUser.address} onChange={handleEditChange} required /></label>
-									<label>Phone number<input name="phone" type="tel" value={editedUser.phone} onChange={handleEditChange} required /></label>
-									<label>Account Type<select name="accountType" value={editedUser.accountType} onChange={handleEditChange}><option>Caretaker</option><option>Guardian</option><option>Parent</option></select></label>
-									<label>Status<select name="status" value={editedUser.status} onChange={handleEditChange}><option>Active</option><option>Pending</option><option>Inactive</option></select></label>
+									<label>First name<input name="firstName" value={editedUser.firstName} readOnly /></label>
+									<label>Last name<input name="lastName" value={editedUser.lastName} readOnly /></label>
+									<label>Username<input name="username" value={editedUser.username} readOnly /></label>
+									<label>Email address *<input name="email" type="email" value={editedUser.email} onChange={handleEditChange} required /></label>
+									<label>Home address *<input name="address" value={editedUser.address} onChange={handleEditChange} required /></label>
+									<label>Phone number *<input name="phone" type="tel" value={editedUser.phone} onChange={handleEditChange} required /></label>
+									<label>Account Type *<select name="accountType" value={editedUser.accountType} onChange={handleEditChange}><option>Caretaker</option><option>Guardian</option><option>Parent</option></select></label>
+									<label>Status *<select name="status" value={editedUser.status} onChange={handleEditChange}><option>Active</option><option>Pending</option><option>Inactive</option></select></label>
 								</div>
 								<div className="user-edit-actions">
 									<button className="login-button" type="submit">Save changes</button>
