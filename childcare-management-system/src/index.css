@@ -673,6 +673,83 @@ code {
   margin: 0;
 }
 
+.user-details-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.edit-user-button {
+  padding: 9px 14px;
+  border: 1px solid var(--jungle-green);
+  border-radius: 4px;
+  color: var(--jungle-green);
+  background: transparent;
+  cursor: pointer;
+  font: 700 0.85rem/1 var(--sans);
+}
+
+.edit-user-button:hover,
+.edit-user-button:focus-visible {
+  color: white;
+  background: var(--jungle-green);
+  outline: none;
+}
+
+.user-edit-form {
+  display: grid;
+  gap: 16px;
+}
+
+.user-edit-form .eyebrow {
+  margin-bottom: 0;
+}
+
+.user-edit-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.user-edit-fields label {
+  display: grid;
+  gap: 6px;
+  color: var(--text-h);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.user-edit-fields input,
+.user-edit-fields select {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text);
+  background: var(--bg);
+  font: inherit;
+}
+
+.user-account-id {
+  color: #5d5a63;
+  font-size: 0.9rem;
+}
+
+.user-edit-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.user-edit-actions .login-button,
+.user-edit-actions .cancel-button {
+  width: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 10px 16px;
+}
+
 .no-selection h2 {
   margin-bottom: 8px;
 }
@@ -713,5 +790,20 @@ code {
   .user-search-controls {
     align-items: stretch;
     flex-direction: column;
+  }
+
+  .user-details-heading,
+  .user-edit-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .user-edit-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .user-edit-actions .login-button,
+  .user-edit-actions .cancel-button {
+    width: 100%;
   }
 }

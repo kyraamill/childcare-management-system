@@ -33,17 +33,20 @@ const users = [
 
 function UserSearch() {
 	const navigate = useNavigate();
+	const [userAccounts, setUserAccounts] = useState(users);
 	const [searchTerm, setSearchTerm] = useState("");
 	const [selectedUser, setSelectedUser] = useState(null);
+	const [isEditing, setIsEditing] = useState(false);
+	const [editedUser, setEditedUser] = useState(null);
 
-	const matchingUsers = users.filter((user) => {
+	const matchingUsers = userAccounts.filter((user) => {
 		const searchableText = `${user.firstName} ${user.lastName} ${user.username} ${user.email}`.toLowerCase();
 		return searchableText.includes(searchTerm.trim().toLowerCase());
 	});
 
 	function handleSearch(event) {
 		event.preventDefault();
-		setSelectedUser(matchingUsers[0] || null);
+		selectUser(matchingUsers[0] || null);
 	}
 
 	function handleSearchChange(event) {
@@ -51,8 +54,33 @@ function UserSearch() {
 		setSearchTerm(nextSearchTerm);
 
 		if (!nextSearchTerm.trim()) {
-			setSelectedUser(null);
+			selectUser(null);
 		}
+	}
+
+	function selectUser(user) {
+		setSelectedUser(user);
+		setEditedUser(user ? { ...user } : null);
+		setIsEditing(false);
+	}
+
+	function handleEditChange(event) {
+		const { name, value } = event.target;
+		setEditedUser((currentUser) => ({ ...currentUser, [name]: value }));
+	}
+
+	function handleEditSubmit(event) {
+		event.preventDefault();
+		setUserAccounts((currentUsers) => currentUsers.map((user) => (
+			user.id === editedUser.id ? editedUser : user
+		)));
+		setSelectedUser(editedUser);
+		setIsEditing(false);
+	}
+
+	function handleEditCancel() {
+		setEditedUser(selectedUser ? { ...selectedUser } : null);
+		setIsEditing(false);
 	}
 
 	return (
@@ -92,7 +120,7 @@ function UserSearch() {
 								className={`user-list-item ${selectedUser?.id === user.id ? "selected" : ""}`}
 								key={user.id}
 								type="button"
-								onClick={() => setSelectedUser(user)}
+								onClick={() => selectUser(user)}
 								role="option"
 								aria-selected={selectedUser?.id === user.id}
 							>
@@ -108,17 +136,39 @@ function UserSearch() {
 
 				<div className="user-details-panel">
 					{selectedUser ? (
-						<>
-							<p className="eyebrow">User account</p>
-							<h2>{selectedUser.firstName} {selectedUser.lastName}</h2>
-							<dl className="request-details">
-								<div><dt>Username</dt><dd>@{selectedUser.username}</dd></div>
-								<div><dt>Email</dt><dd>{selectedUser.email}</dd></div>
-								<div><dt>Role</dt><dd>{selectedUser.role}</dd></div>
-								<div><dt>Status</dt><dd>{selectedUser.status}</dd></div>
-								<div><dt>Account ID</dt><dd>{selectedUser.id}</dd></div>
-							</dl>
-						</>
+						isEditing ? (
+							<form className="user-edit-form" onSubmit={handleEditSubmit}>
+								<p className="eyebrow">Edit user account</p>
+								<div className="user-edit-fields">
+									<label>First name<input name="firstName" value={editedUser.firstName} onChange={handleEditChange} required /></label>
+									<label>Last name<input name="lastName" value={editedUser.lastName} onChange={handleEditChange} required /></label>
+									<label>Username<input name="username" value={editedUser.username} onChange={handleEditChange} required /></label>
+									<label>Email<input name="email" type="email" value={editedUser.email} onChange={handleEditChange} required /></label>
+									<label>Role<select name="role" value={editedUser.role} onChange={handleEditChange}><option>Parent</option><option>Guardian</option><option>Administrator</option></select></label>
+									<label>Status<select name="status" value={editedUser.status} onChange={handleEditChange}><option>Active</option><option>Pending</option><option>Inactive</option></select></label>
+								</div>
+								<p className="user-account-id"><strong>Account ID:</strong> {selectedUser.id}</p>
+								<div className="user-edit-actions">
+									<button className="login-button" type="submit">Save changes</button>
+									<button className="cancel-button" type="button" onClick={handleEditCancel}>Cancel</button>
+								</div>
+							</form>
+						) : (
+							<>
+								<p className="eyebrow">User account</p>
+								<div className="user-details-heading">
+									<h2>{selectedUser.firstName} {selectedUser.lastName}</h2>
+									<button className="edit-user-button" type="button" onClick={() => setIsEditing(true)}>Edit information</button>
+								</div>
+								<dl className="request-details">
+									<div><dt>Username</dt><dd>@{selectedUser.username}</dd></div>
+									<div><dt>Email</dt><dd>{selectedUser.email}</dd></div>
+									<div><dt>Role</dt><dd>{selectedUser.role}</dd></div>
+									<div><dt>Status</dt><dd>{selectedUser.status}</dd></div>
+									<div><dt>Account ID</dt><dd>{selectedUser.id}</dd></div>
+								</dl>
+							</>
+						)
 					) : (
 						<div className="no-selection">
 							<h2>Select an account</h2>
