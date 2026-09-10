@@ -88,6 +88,12 @@ function UserSearch() {
 		setEditErrors((currentErrors) => ({ ...currentErrors, [name]: "" }));
 	}
 
+	function startEditing() {
+		setEditedUser({ ...selectedUser, phone: formatPhoneNumber(selectedUser.phone) });
+		setEditErrors({});
+		setIsEditing(true);
+	}
+
 	function handleEditSubmit(event) {
 		event.preventDefault();
 		const nextErrors = {};
@@ -190,7 +196,7 @@ function UserSearch() {
 									<label>Email address *<input name="email" type="email" value={editedUser.email} onChange={handleEditChange} required aria-invalid={Boolean(editErrors.email)} aria-describedby={editErrors.email ? "email-error" : undefined} />{editErrors.email && <span id="email-error" className="edit-field-error">{editErrors.email}</span>}</label>
 									<label>Home address *<input name="address" value={editedUser.address} onChange={handleEditChange} required aria-invalid={Boolean(editErrors.address)} aria-describedby={editErrors.address ? "address-error" : undefined} />{editErrors.address && <span id="address-error" className="edit-field-error">{editErrors.address}</span>}</label>
 									<label>Phone number *<input name="phone" type="tel" value={editedUser.phone} onChange={handleEditChange} required placeholder="(###)###-####" aria-invalid={Boolean(editErrors.phone)} aria-describedby={editErrors.phone ? "phone-error" : undefined} />{editErrors.phone && <span id="phone-error" className="edit-field-error">{editErrors.phone}</span>}</label>
-									<label>Account Type *<select name="accountType" value={editedUser.accountType} onChange={handleEditChange}><option>Caretaker</option><option>Guardian</option><option>Parent</option></select></label>
+									<label>Account Type<span className="user-readonly-value">{editedUser.accountType}</span></label>
 									<label>Status *<select name="status" value={editedUser.status} onChange={handleEditChange}><option>Active</option><option>Pending</option><option>Inactive</option></select></label>
 								</div>
 								<div className="user-edit-actions">
@@ -203,7 +209,7 @@ function UserSearch() {
 								<p className="eyebrow">User account</p>
 								<div className="user-details-heading">
 									<h2>{selectedUser.firstName} {selectedUser.lastName}</h2>
-									<button className="edit-user-button" type="button" onClick={() => setIsEditing(true)}>Edit information</button>
+									<button className="edit-user-button" type="button" onClick={startEditing}>Edit information</button>
 								</div>
 								<dl className="request-details">
 									<div><dt>Email address</dt><dd>{selectedUser.email}</dd></div>
