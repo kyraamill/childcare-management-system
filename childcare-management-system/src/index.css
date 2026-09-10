@@ -720,6 +720,12 @@ code {
   font-weight: 700;
 }
 
+.user-readonly-value {
+  color: var(--text);
+  font-weight: 400;
+  line-height: 42px;
+}
+
 .user-edit-fields input,
 .user-edit-fields select {
   box-sizing: border-box;
@@ -730,6 +736,16 @@ code {
   color: var(--text);
   background: var(--bg);
   font: inherit;
+}
+
+.user-edit-fields input[aria-invalid="true"] {
+  border-color: #b42318;
+}
+
+.edit-field-error {
+  color: #b42318;
+  font-size: 0.8rem;
+  font-weight: 500;
 }
 
 .user-account-id {

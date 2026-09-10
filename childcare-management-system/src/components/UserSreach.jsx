@@ -37,6 +37,16 @@ const users = [
 	},
 ];
 
+function formatPhoneNumber(phone) {
+	const digits = phone.replace(/\D/g, "");
+
+	if (digits.length !== 10) {
+		return phone;
+	}
+
+	return `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
+}
+
 function UserSearch() {
 	const navigate = useNavigate();
 	const [userAccounts, setUserAccounts] = useState(users);
@@ -44,6 +54,7 @@ function UserSearch() {
 	const [selectedUser, setSelectedUser] = useState(null);
 	const [isEditing, setIsEditing] = useState(false);
 	const [editedUser, setEditedUser] = useState(null);
+	const [editErrors, setEditErrors] = useState({});
 
 	const matchingUsers = userAccounts.filter((user) => {
 		const searchableText = `${user.firstName} ${user.lastName} ${user.username} ${user.email}`.toLowerCase();
@@ -68,25 +79,52 @@ function UserSearch() {
 		setSelectedUser(user);
 		setEditedUser(user ? { ...user } : null);
 		setIsEditing(false);
+		setEditErrors({});
 	}
 
 	function handleEditChange(event) {
 		const { name, value } = event.target;
 		setEditedUser((currentUser) => ({ ...currentUser, [name]: value }));
+		setEditErrors((currentErrors) => ({ ...currentErrors, [name]: "" }));
 	}
 
 	function handleEditSubmit(event) {
 		event.preventDefault();
+		const nextErrors = {};
+		const emailPattern = /^[^\s@]+@[^\s@]+\.com$/i;
+		const phoneCharactersPattern = /^[\d\s().-]+$/;
+
+		if (!editedUser.email.trim()) {
+			nextErrors.email = "Email address is required.";
+		} else if (!emailPattern.test(editedUser.email.trim())) {
+			nextErrors.email = "Enter an email address ending in .com, such as name@example.com.";
+		}
+		if (!editedUser.address.trim()) {
+			nextErrors.address = "Home address is required.";
+		}
+		if (!editedUser.phone.trim()) {
+			nextErrors.phone = "Phone number is required.";
+		} else if (!phoneCharactersPattern.test(editedUser.phone.trim()) || editedUser.phone.replace(/\D/g, "").length !== 10) {
+			nextErrors.phone = "Enter a phone number with all 10 digits. Spaces, hyphens, and parentheses are allowed.";
+		}
+
+		if (Object.keys(nextErrors).length > 0) {
+			setEditErrors(nextErrors);
+			return;
+		}
+
 		setUserAccounts((currentUsers) => currentUsers.map((user) => (
 			user.id === editedUser.id ? editedUser : user
 		)));
 		setSelectedUser(editedUser);
 		setIsEditing(false);
+		setEditErrors({});
 	}
 
 	function handleEditCancel() {
 		setEditedUser(selectedUser ? { ...selectedUser } : null);
 		setIsEditing(false);
+		setEditErrors({});
 	}
 
 	return (
@@ -96,7 +134,7 @@ function UserSearch() {
 					Back to dashboard
 				</button>
 				<p className="eyebrow">Account directory</p>
-				<h1>Find a User Account</h1>
+				<h1 className="admin-main-text">Find a User Account</h1>
 				<p>Search by name, username, or email address to view an account.</p>
 			</header>
 
@@ -143,15 +181,15 @@ function UserSearch() {
 				<div className="user-details-panel">
 					{selectedUser ? (
 						isEditing ? (
-							<form className="user-edit-form" onSubmit={handleEditSubmit}>
+							<form className="user-edit-form" onSubmit={handleEditSubmit} noValidate>
 								<p className="eyebrow">Edit user account</p>
 								<div className="user-edit-fields">
-									<label>First name<input name="firstName" value={editedUser.firstName} readOnly /></label>
-									<label>Last name<input name="lastName" value={editedUser.lastName} readOnly /></label>
-									<label>Username<input name="username" value={editedUser.username} readOnly /></label>
-									<label>Email address *<input name="email" type="email" value={editedUser.email} onChange={handleEditChange} required /></label>
-									<label>Home address *<input name="address" value={editedUser.address} onChange={handleEditChange} required /></label>
-									<label>Phone number *<input name="phone" type="tel" value={editedUser.phone} onChange={handleEditChange} required /></label>
+									<label>First name<span className="user-readonly-value">{editedUser.firstName}</span></label>
+									<label>Last name<span className="user-readonly-value">{editedUser.lastName}</span></label>
+									<label>Username<span className="user-readonly-value">{editedUser.username}</span></label>
+									<label>Email address *<input name="email" type="email" value={editedUser.email} onChange={handleEditChange} required aria-invalid={Boolean(editErrors.email)} aria-describedby={editErrors.email ? "email-error" : undefined} />{editErrors.email && <span id="email-error" className="edit-field-error">{editErrors.email}</span>}</label>
+									<label>Home address *<input name="address" value={editedUser.address} onChange={handleEditChange} required aria-invalid={Boolean(editErrors.address)} aria-describedby={editErrors.address ? "address-error" : undefined} />{editErrors.address && <span id="address-error" className="edit-field-error">{editErrors.address}</span>}</label>
+									<label>Phone number *<input name="phone" type="tel" value={editedUser.phone} onChange={handleEditChange} required placeholder="(###)###-####" aria-invalid={Boolean(editErrors.phone)} aria-describedby={editErrors.phone ? "phone-error" : undefined} />{editErrors.phone && <span id="phone-error" className="edit-field-error">{editErrors.phone}</span>}</label>
 									<label>Account Type *<select name="accountType" value={editedUser.accountType} onChange={handleEditChange}><option>Caretaker</option><option>Guardian</option><option>Parent</option></select></label>
 									<label>Status *<select name="status" value={editedUser.status} onChange={handleEditChange}><option>Active</option><option>Pending</option><option>Inactive</option></select></label>
 								</div>
@@ -170,7 +208,7 @@ function UserSearch() {
 								<dl className="request-details">
 									<div><dt>Email address</dt><dd>{selectedUser.email}</dd></div>
 									<div><dt>Home address</dt><dd>{selectedUser.address}</dd></div>
-									<div><dt>Phone number</dt><dd>{selectedUser.phone}</dd></div>
+									<div><dt>Phone number</dt><dd>{formatPhoneNumber(selectedUser.phone)}</dd></div>
 									<div><dt>Account Type</dt><dd>{selectedUser.accountType}</dd></div>
 								</dl>
 							</>
