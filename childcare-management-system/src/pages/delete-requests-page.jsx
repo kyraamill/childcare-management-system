@@ -6,6 +6,7 @@ const initialRequests = [
 		id: 1,
 		firstName: "Taylor",
 		lastName: "Brown",
+		username: "tbrown20",
 		accountType: "caretaker",
 		email: "taylor.brown@example.com",
 		address: "274 Pine Street, Springfield, IL 62704",
@@ -85,6 +86,7 @@ function DeleteRequestPage() {
 							<p className="eyebrow">Selected deletion request</p>
 							<h2>{selectedRequest.firstName} {selectedRequest.lastName}</h2>
 							<dl className="request-details">
+								<div><dt>Username</dt><dd>@{selectedRequest.username}</dd></div>
 								<div><dt>Email address</dt><dd>{selectedRequest.email}</dd></div>
 								<div><dt>Home address</dt><dd>{selectedRequest.address}</dd></div>
 								<div><dt>Phone number</dt><dd>{selectedRequest.phone}</dd></div>
