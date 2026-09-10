@@ -8,7 +8,9 @@ const users = [
 		lastName: "Johnson",
 		username: "amelia.johnson",
 		email: "amelia.johnson@example.com",
-		role: "Parent",
+		address: "1428 Maple Street, Springfield, IL 62704",
+		phone: "(217) 555-0142",
+		accountType: "Caretaker",
 		status: "Active",
 	},
 	{
@@ -17,7 +19,9 @@ const users = [
 		lastName: "Williams",
 		username: "marcus.williams",
 		email: "marcus.williams@example.com",
-		role: "Guardian",
+		address: "815 Oak Avenue, Springfield, IL 62703",
+		phone: "(217) 555-0188",
+		accountType: "Guardian",
 		status: "Active",
 	},
 	{
@@ -26,7 +30,9 @@ const users = [
 		lastName: "Martinez",
 		username: "sofia.martinez",
 		email: "sofia.martinez@example.com",
-		role: "Parent",
+		address: "2309 Pine Road, Springfield, IL 62704",
+		phone: "(217) 555-0164",
+		accountType: "Parent",
 		status: "Pending",
 	},
 ];
@@ -143,11 +149,12 @@ function UserSearch() {
 									<label>First name<input name="firstName" value={editedUser.firstName} onChange={handleEditChange} required /></label>
 									<label>Last name<input name="lastName" value={editedUser.lastName} onChange={handleEditChange} required /></label>
 									<label>Username<input name="username" value={editedUser.username} onChange={handleEditChange} required /></label>
-									<label>Email<input name="email" type="email" value={editedUser.email} onChange={handleEditChange} required /></label>
-									<label>Role<select name="role" value={editedUser.role} onChange={handleEditChange}><option>Parent</option><option>Guardian</option><option>Administrator</option></select></label>
+									<label>Email address<input name="email" type="email" value={editedUser.email} onChange={handleEditChange} required /></label>
+									<label>Home address<input name="address" value={editedUser.address} onChange={handleEditChange} required /></label>
+									<label>Phone number<input name="phone" type="tel" value={editedUser.phone} onChange={handleEditChange} required /></label>
+									<label>Account Type<select name="accountType" value={editedUser.accountType} onChange={handleEditChange}><option>Caretaker</option><option>Guardian</option><option>Parent</option></select></label>
 									<label>Status<select name="status" value={editedUser.status} onChange={handleEditChange}><option>Active</option><option>Pending</option><option>Inactive</option></select></label>
 								</div>
-								<p className="user-account-id"><strong>Account ID:</strong> {selectedUser.id}</p>
 								<div className="user-edit-actions">
 									<button className="login-button" type="submit">Save changes</button>
 									<button className="cancel-button" type="button" onClick={handleEditCancel}>Cancel</button>
@@ -161,11 +168,10 @@ function UserSearch() {
 									<button className="edit-user-button" type="button" onClick={() => setIsEditing(true)}>Edit information</button>
 								</div>
 								<dl className="request-details">
-									<div><dt>Username</dt><dd>@{selectedUser.username}</dd></div>
-									<div><dt>Email</dt><dd>{selectedUser.email}</dd></div>
-									<div><dt>Role</dt><dd>{selectedUser.role}</dd></div>
-									<div><dt>Status</dt><dd>{selectedUser.status}</dd></div>
-									<div><dt>Account ID</dt><dd>{selectedUser.id}</dd></div>
+									<div><dt>Email address</dt><dd>{selectedUser.email}</dd></div>
+									<div><dt>Home address</dt><dd>{selectedUser.address}</dd></div>
+									<div><dt>Phone number</dt><dd>{selectedUser.phone}</dd></div>
+									<div><dt>Account Type</dt><dd>{selectedUser.accountType}</dd></div>
 								</dl>
 							</>
 						)
