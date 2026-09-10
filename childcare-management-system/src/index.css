@@ -122,6 +122,52 @@ body {
   text-align: left;
 }
 
+.two-factor-panel {
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
+  display: grid;
+  gap: 8px;
+  width: min(100%, 360px);
+  padding: 24px;
+  border: 1px solid var(--turquoise);
+  border-radius: 4px;
+  color: var(--text);
+  background: #eefbf7;
+  text-align: left;
+}
+
+.two-factor-backdrop {
+  position: fixed;
+  z-index: 20;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(8, 6, 13, 0.62);
+}
+
+.two-factor-heading {
+  color: var(--text-h);
+  font-weight: 700;
+}
+
+.two-factor-code {
+  color: var(--indigo);
+  font-size: 1.5rem;
+  letter-spacing: 0.12em;
+  text-align: center;
+}
+
+.two-factor-panel input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font: inherit;
+}
+
 .login-button {
   box-sizing: border-box;
   width: 100%;

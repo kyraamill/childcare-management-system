@@ -9,6 +9,8 @@ export const Login = () => {
     const [username, setUsername] = useState("");
     const [password, setPassword] = useState("");
     const [errors, setErrors] = useState({});
+    const [verificationCode, setVerificationCode] = useState("");
+    const [enteredCode, setEnteredCode] = useState("");
 
     //defines what will happen when the submit button (log in) is clicked
     //if username or password is too short, error occurs and user is notified
@@ -17,6 +19,16 @@ export const Login = () => {
         event.preventDefault();
 
         const nextErrors = {};
+
+        if (verificationCode) {
+            if (enteredCode !== verificationCode) {
+                setErrors({ twoFactor: "The verification code is incorrect." });
+                return;
+            }
+
+            navigate("/administrator");
+            return;
+        }
 
         if (username.trim().length < 4) {
             nextErrors.username = "Username must be at least 4 characters.";
@@ -32,7 +44,9 @@ export const Login = () => {
             return;
         }
 
-        navigate("/administrator");
+        const nextVerificationCode = String(Math.floor(100000 + Math.random() * 900000));
+        setVerificationCode(nextVerificationCode);
+        setEnteredCode("");
     }
 
     return (
@@ -67,7 +81,35 @@ export const Login = () => {
                         required
                     />
                     {errors.password && <p id="password-error" className="field-error">{errors.password}</p>}
-                    <button className = "login-button" type="submit">Log In</button>
+                    {verificationCode && (
+                        <div className="two-factor-backdrop">
+                            <section className="two-factor-panel" role="dialog" aria-modal="true" aria-labelledby="two-factor-title" aria-live="polite">
+                                <p id="two-factor-title" className="two-factor-heading">Two-factor verification</p>
+                                <p>Enter the code below to finish signing in:</p>
+                                <strong className="two-factor-code">{verificationCode}</strong>
+                                <label htmlFor="verification-code">Verification code</label>
+                                <input
+                                    id="verification-code"
+                                    name="verificationCode"
+                                    type="text"
+                                    inputMode="numeric"
+                                    value={enteredCode}
+                                    onChange={(event) => {
+                                        setEnteredCode(event.target.value);
+                                        setErrors((currentErrors) => ({ ...currentErrors, twoFactor: "" }));
+                                    }}
+                                    maxLength={6}
+                                    autoFocus
+                                    aria-invalid={Boolean(errors.twoFactor)}
+                                    aria-describedby={errors.twoFactor ? "two-factor-error" : undefined}
+                                    required
+                                />
+                                {errors.twoFactor && <p id="two-factor-error" className="field-error">{errors.twoFactor}</p>}
+                                <button className="login-button" type="submit">Verify Code</button>
+                            </section>
+                        </div>
+                    )}
+                    {!verificationCode && <button className="login-button" type="submit">Log In</button>}
             </form>
             <CreateAccountMenu showCreateAccount showChangePassword={false}></CreateAccountMenu>
         </>
