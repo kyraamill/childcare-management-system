@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import NavigationBar from "../components/NavigationBar";
 
 const initialRequests = [
 	{
@@ -57,6 +58,7 @@ function AddRequestPage() {
 
 	return (
 		<main className="requests-page">
+			<NavigationBar />
 			<header className="requests-header">
 				<button className="back-button" type="button" onClick={() => navigate("/administrator")}>
 					Back to dashboard

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import NavigationBar from "./NavigationBar";
 
 const users = [
 	{
@@ -135,6 +136,7 @@ function UserSearch() {
 
 	return (
 		<main className="users-page">
+			<NavigationBar />
 			<header className="users-header">
 				<button className="back-button" type="button" onClick={() => navigate("/administrator")}>
 					Back to dashboard
