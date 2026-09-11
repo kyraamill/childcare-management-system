@@ -11,6 +11,7 @@ export const Login = () => {
     const [errors, setErrors] = useState({});
     const [verificationCode, setVerificationCode] = useState("");
     const [enteredCode, setEnteredCode] = useState("");
+    const [verificationDestination, setVerificationDestination] = useState("");
 
     //defines what will happen when the submit button (log in) is clicked
     //if username or password is too short, error occurs and user is notified
@@ -26,7 +27,7 @@ export const Login = () => {
                 return;
             }
 
-            navigate("/administrator");
+            navigate(verificationDestination);
             return;
         }
 
@@ -38,6 +39,14 @@ export const Login = () => {
             nextErrors.password = "Password must be at least 6 characters.";
         }
 
+        const normalizedUsername = username.trim();
+        const isAdmin = normalizedUsername === "Admin" && password === "Admin1234";
+        const isStaff = normalizedUsername === "Staff" && password === "Staff1234";
+
+        if (!isAdmin && !isStaff) {
+            nextErrors.credentials = "Use valid administrator or staff credentials to continue.";
+        }
+
         setErrors(nextErrors);
 
         if (Object.keys(nextErrors).length > 0) {
@@ -47,11 +56,13 @@ export const Login = () => {
         const nextVerificationCode = String(Math.floor(100000 + Math.random() * 900000));
         setVerificationCode(nextVerificationCode);
         setEnteredCode("");
+        setVerificationDestination(isStaff ? "/staff" : "/administrator");
     }
 
     function handleVerificationClose() {
         setVerificationCode("");
         setEnteredCode("");
+        setVerificationDestination("");
         setErrors({});
     }
 
@@ -87,6 +98,7 @@ export const Login = () => {
                         required
                     />
                     {errors.password && <p id="password-error" className="field-error">{errors.password}</p>}
+                    {errors.credentials && <p id="credentials-error" className="field-error">{errors.credentials}</p>}
                     {verificationCode && (
                         <div className="two-factor-backdrop">
                             <section className="two-factor-panel" role="dialog" aria-modal="true" aria-labelledby="two-factor-title" aria-live="polite">
