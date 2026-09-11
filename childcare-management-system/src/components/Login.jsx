@@ -85,7 +85,7 @@ export const Login = () => {
                         <div className="two-factor-backdrop">
                             <section className="two-factor-panel" role="dialog" aria-modal="true" aria-labelledby="two-factor-title" aria-live="polite">
                                 <p id="two-factor-title" className="two-factor-heading">Two-factor verification</p>
-                                <p>Enter the code below to finish signing in:</p>
+                                <p>An email with a verification code was sent to exa****@gmail.com.</p>
                                 <strong className="two-factor-code">{verificationCode}</strong>
                                 <label htmlFor="verification-code">Verification code</label>
                                 <input
