@@ -127,9 +127,9 @@ body {
   box-sizing: border-box;
 }
 
-.login-form label {
+.login-form > label {
   margin-top: 10px;
-  color: var(--text-h);
+  color: var(--indigo);
   font-weight: 600;
 }
 
@@ -349,6 +349,17 @@ body {
 
 .change-password-form label,
 .change-password-form input {
+  color: #000;
+}
+
+.request-account-modal #account-request-form label,
+.request-account-modal #account-request-form input {
+  color: #000;
+}
+
+.request-account-modal .account-type-selector label,
+.request-account-modal .account-type-selector select,
+.request-account-modal .account-type-selector option {
   color: #000;
 }
 
