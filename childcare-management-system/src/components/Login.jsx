@@ -49,6 +49,12 @@ export const Login = () => {
         setEnteredCode("");
     }
 
+    function handleVerificationClose() {
+        setVerificationCode("");
+        setEnteredCode("");
+        setErrors({});
+    }
+
     return (
         <>
             <form className="login-form" onSubmit={handleSubmit}>
@@ -84,6 +90,7 @@ export const Login = () => {
                     {verificationCode && (
                         <div className="two-factor-backdrop">
                             <section className="two-factor-panel" role="dialog" aria-modal="true" aria-labelledby="two-factor-title" aria-live="polite">
+                                <button className="two-factor-close" type="button" aria-label="Close verification dialog" onClick={handleVerificationClose}>X</button>
                                 <p id="two-factor-title" className="two-factor-heading">Two-factor verification</p>
                                 <p>An email with a verification code was sent to exa****@gmail.com.</p>
                                 <strong className="two-factor-code">{verificationCode}</strong>

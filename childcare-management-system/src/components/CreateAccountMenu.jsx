@@ -78,7 +78,7 @@ export const CreateAccountMenu = ({ showCreateAccount = true, showChangePassword
                     </button>
                 )}
             </nav>
-            <Modal show={show} onHide={handleClose}>
+            <Modal show={show} onHide={handleClose} dialogClassName="request-account-modal">
                 <Modal.Header closeButton>
                     <div className="account-type-selector">
                         <Modal.Title>Request an Account</Modal.Title>
@@ -158,7 +158,7 @@ export const CreateAccountMenu = ({ showCreateAccount = true, showChangePassword
                         )}
                     </Modal.Body>
                 </form>
-                <Modal.Footer>
+                <Modal.Footer className="request-account-footer">
                     <Button className="login-button" type="submit" form="account-request-form">
                         Submit Request
                     </Button>
