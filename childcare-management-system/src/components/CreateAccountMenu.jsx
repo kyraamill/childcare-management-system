@@ -6,10 +6,14 @@ import { Button, Modal } from "react-bootstrap";
 export const CreateAccountMenu = ({ showCreateAccount = true, showChangePassword = false }) => {
     const [show, setShow] = useState(false);
     const [changePassword, setChangePassword] = useState(false);
-    const [accountCreated, setAccountCreated] = useState(false);
+    const [requestSubmitted, setRequestSubmitted] = useState(false);
     const [passwordChanged, setPasswordChanged] = useState(false);
+    const [accountType, setAccountType] = useState("staff member");
     const [firstName, setFirstName] = useState("");
     const [lastName, setLastName] = useState("");
+    const [email, setEmail] = useState("");
+    const [phoneNumber, setPhoneNumber] = useState("");
+    const [mailingAddress, setMailingAddress] = useState("");
     const [oldPassword, setOldPassword] = useState("");
     const [newPassword, setNewPassword] = useState("");
     const [confirmPassword, setConfirmPassword] = useState("");
@@ -17,18 +21,22 @@ export const CreateAccountMenu = ({ showCreateAccount = true, showChangePassword
 
     function handleClose() {
         setShow(false);
+        setAccountType("staff member");
         setFirstName("");
         setLastName("");
+        setEmail("");
+        setPhoneNumber("");
+        setMailingAddress("");
     }
 
     function handleSubmit(event) {
         event.preventDefault();
         handleClose();
-        setAccountCreated(true);
+        setRequestSubmitted(true);
     }
 
-    function handleAccountCreatedClose() {
-        setAccountCreated(false);
+    function handleRequestSubmittedClose() {
+        setRequestSubmitted(false);
     }
 
     function handleChangePasswordClose() {
@@ -57,9 +65,12 @@ export const CreateAccountMenu = ({ showCreateAccount = true, showChangePassword
         <>
             <nav className="account-actions" aria-label="Account actions">
                 {showCreateAccount && (
-                    <button className="create-account-button" type="button" onClick={() => setShow(true)}>
-                        Create Account
-                    </button>
+                    <>
+                        <p className="account-request-prompt">Don't have a log in yet? Request an account below.</p>
+                        <button className="create-account-button" type="button" onClick={() => setShow(true)}>
+                            Request Account
+                        </button>
+                    </>
                 )}
                 {showChangePassword && (
                     <button className="change-password-button" type="button" onClick={() => setChangePassword(true)}>
@@ -69,9 +80,23 @@ export const CreateAccountMenu = ({ showCreateAccount = true, showChangePassword
             </nav>
             <Modal show={show} onHide={handleClose}>
                 <Modal.Header closeButton>
-                    <Modal.Title>Create User Account</Modal.Title>
+                    <div className="account-type-selector">
+                        <Modal.Title>Request an Account</Modal.Title>
+                        <label htmlFor="account-type">Account type</label>
+                        <select
+                            id="account-type"
+                            name="accountType"
+                            form="account-request-form"
+                            value={accountType}
+                            onChange={(event) => setAccountType(event.target.value)}
+                            required
+                        >
+                            <option value="staff member">Staff member</option>
+                            <option value="caretaker">Caretaker</option>
+                        </select>
+                    </div>
                 </Modal.Header>
-                <form id="create-account-form" className="create-account-form" onSubmit={handleSubmit}>
+                <form id="account-request-form" className="create-account-form" onSubmit={handleSubmit}>
                     <Modal.Body>
                         <label htmlFor="first-name">First name</label>
                         <input
@@ -94,28 +119,63 @@ export const CreateAccountMenu = ({ showCreateAccount = true, showChangePassword
                             autoComplete="family-name"
                             required
                         />
+
+                        <label htmlFor="email-address">Email address</label>
+                        <input
+                            id="email-address"
+                            name="email"
+                            type="email"
+                            value={email}
+                            onChange={(event) => setEmail(event.target.value)}
+                            autoComplete="email"
+                            required
+                        />
+
+                        <label htmlFor="phone-number">Phone number</label>
+                        <input
+                            id="phone-number"
+                            name="phoneNumber"
+                            type="tel"
+                            value={phoneNumber}
+                            onChange={(event) => setPhoneNumber(event.target.value)}
+                            autoComplete="tel"
+                            required
+                        />
+
+                        {accountType === "caretaker" && (
+                            <>
+                                <label htmlFor="mailing-address">Mailing address</label>
+                                <input
+                                    id="mailing-address"
+                                    name="mailingAddress"
+                                    type="text"
+                                    value={mailingAddress}
+                                    onChange={(event) => setMailingAddress(event.target.value)}
+                                    autoComplete="street-address"
+                                    required
+                                />
+                            </>
+                        )}
                     </Modal.Body>
                 </form>
                 <Modal.Footer>
-                    <Button className="login-button" type="submit" form="create-account-form">
-                        Create Account
+                    <Button className="login-button" type="submit" form="account-request-form">
+                        Submit Request
                     </Button>
                     <Button className='cancel-button' type="button" onClick={handleClose}>
                         Cancel
                     </Button>
                 </Modal.Footer>
             </Modal>
-            <Modal show={accountCreated} onHide={handleAccountCreatedClose} centered>
+            <Modal show={requestSubmitted} onHide={handleRequestSubmittedClose} centered>
                 <Modal.Header>
-                    <Modal.Title>Account Created</Modal.Title>
+                    <Modal.Title>Request Submitted</Modal.Title>
                 </Modal.Header>
                 <Modal.Body>
-                    <p><strong>Save this for future use!</strong></p>
-                    <p><strong>Username: </strong>placeholder</p>
-                    <p><strong>Randomly Generated Password:</strong> placeholder</p>
+                    <p>Your account request has been submitted for review.</p>
                 </Modal.Body>
                 <Modal.Footer>
-                    <Button className = "login-button" type="button" onClick={handleAccountCreatedClose}>
+                    <Button className = "login-button" type="button" onClick={handleRequestSubmittedClose}>
                         Done
                     </Button>
                 </Modal.Footer>
