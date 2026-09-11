@@ -4,9 +4,10 @@ function LoginPage() {
     return (
         <main className="login-page">
             <section className="login-platform-panel" aria-labelledby="platform-title">
+                <img className="login-brand-icon" src="/smart-children-icon.svg" alt="Smart Children icon" />
                 <p className="eyebrow">Smart Children</p>
-                <h1 id="platform-title">Care, organized.</h1>
-                <p>Manage childcare requests, staff access, and family information in one clear, connected platform.</p>
+                <h1 id="platform-title">Safety you can check in on.</h1>
+                <p>Staff, caretakers, and administrators sign in here to manage attendance, payments, and care details in one secure place.</p>
             </section>
             <section className="login-panel" aria-labelledby="login-title">
                 <div className="login-intro">

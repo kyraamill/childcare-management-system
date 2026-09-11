@@ -9,7 +9,7 @@ const users = [
 		lastName: "Johnson",
 		username: "ajohnson44",
 		email: "amelia.johnson@example.com",
-		address: "1428 Maple Street, Springfield, IL 62704",
+		mailingAddress: "1428 Maple Street, Springfield, IL 62704",
 		phone: "(217) 555-0142",
 		accountType: "Caretaker",
 		status: "Active",
@@ -20,9 +20,9 @@ const users = [
 		lastName: "Williams",
 		username: "mwilliams51",
 		email: "marcus.williams@example.com",
-		address: "815 Oak Avenue, Springfield, IL 62703",
+		mailingAddress: "815 Oak Avenue, Springfield, IL 62703",
 		phone: "(217) 555-0188",
-		accountType: "Guardian",
+		accountType: "Staff member",
 		status: "Active",
 	},
 	{
@@ -31,9 +31,9 @@ const users = [
 		lastName: "Martinez",
 		username: "smartinez03",
 		email: "sofia.martinez@example.com",
-		address: "2309 Pine Road, Springfield, IL 62704",
+		mailingAddress: "2309 Pine Road, Springfield, IL 62704",
 		phone: "(217) 555-0164",
-		accountType: "Parent",
+		accountType: "Staff member",
 		status: "Pending",
 	},
 ];
@@ -56,6 +56,7 @@ function UserSearch() {
 	const [isEditing, setIsEditing] = useState(false);
 	const [editedUser, setEditedUser] = useState(null);
 	const [editErrors, setEditErrors] = useState({});
+	const [showSaveConfirmation, setShowSaveConfirmation] = useState(false);
 
 	const matchingUsers = userAccounts.filter((user) => {
 		const searchableText = `${user.firstName} ${user.lastName} ${user.username} ${user.email}`.toLowerCase();
@@ -106,8 +107,8 @@ function UserSearch() {
 		} else if (!emailPattern.test(editedUser.email.trim())) {
 			nextErrors.email = "Enter an email address ending in .com, such as name@example.com.";
 		}
-		if (!editedUser.address.trim()) {
-			nextErrors.address = "Home address is required.";
+		if (editedUser.accountType.toLowerCase() === "caretaker" && !editedUser.mailingAddress.trim()) {
+			nextErrors.mailingAddress = "Mailing address is required.";
 		}
 		if (!editedUser.phone.trim()) {
 			nextErrors.phone = "Phone number is required.";
@@ -120,12 +121,17 @@ function UserSearch() {
 			return;
 		}
 
+		setShowSaveConfirmation(true);
+	}
+
+	function confirmSaveChanges() {
 		setUserAccounts((currentUsers) => currentUsers.map((user) => (
 			user.id === editedUser.id ? editedUser : user
 		)));
 		setSelectedUser(editedUser);
 		setIsEditing(false);
 		setEditErrors({});
+		setShowSaveConfirmation(false);
 	}
 
 	function handleEditCancel() {
@@ -176,7 +182,7 @@ function UserSearch() {
 								role="option"
 								aria-selected={selectedUser?.id === user.id}
 							>
-								<span className="request-avatar">{user.firstName[0]}{user.lastName[0]}</span>
+								<span className={`request-avatar request-avatar--${user.accountType.toLowerCase().replace(/\s+/g, "-")}`}>{user.firstName[0]}{user.lastName[0]}</span>
 								<span className="request-list-copy">
 									<strong>{user.firstName} {user.lastName}</strong>
 									<span>@{user.username}</span>
@@ -196,10 +202,9 @@ function UserSearch() {
 									<label>Last name<span className="user-readonly-value">{editedUser.lastName}</span></label>
 									<label>Username<span className="user-readonly-value">{editedUser.username}</span></label>
 									<label>Email address *<input name="email" type="email" value={editedUser.email} onChange={handleEditChange} required aria-invalid={Boolean(editErrors.email)} aria-describedby={editErrors.email ? "email-error" : undefined} />{editErrors.email && <span id="email-error" className="edit-field-error">{editErrors.email}</span>}</label>
-									<label>Home address *<input name="address" value={editedUser.address} onChange={handleEditChange} required aria-invalid={Boolean(editErrors.address)} aria-describedby={editErrors.address ? "address-error" : undefined} />{editErrors.address && <span id="address-error" className="edit-field-error">{editErrors.address}</span>}</label>
+									{editedUser.accountType.toLowerCase() === "caretaker" && <label>Mailing address *<input name="mailingAddress" value={editedUser.mailingAddress} onChange={handleEditChange} required aria-invalid={Boolean(editErrors.mailingAddress)} aria-describedby={editErrors.mailingAddress ? "mailing-address-error" : undefined} />{editErrors.mailingAddress && <span id="mailing-address-error" className="edit-field-error">{editErrors.mailingAddress}</span>}</label>}
 									<label>Phone number *<input name="phone" type="tel" value={editedUser.phone} onChange={handleEditChange} required placeholder="(###)###-####" aria-invalid={Boolean(editErrors.phone)} aria-describedby={editErrors.phone ? "phone-error" : undefined} />{editErrors.phone && <span id="phone-error" className="edit-field-error">{editErrors.phone}</span>}</label>
 									<label>Account Type<span className="user-readonly-value">{editedUser.accountType}</span></label>
-									<label>Status *<select name="status" value={editedUser.status} onChange={handleEditChange}><option>Active</option><option>Pending</option><option>Inactive</option></select></label>
 								</div>
 								<div className="user-edit-actions">
 									<button className="login-button" type="submit">Save changes</button>
@@ -214,8 +219,9 @@ function UserSearch() {
 									<button className="edit-user-button" type="button" onClick={startEditing}>Edit information</button>
 								</div>
 								<dl className="request-details">
+									<div><dt>Username</dt><dd>@{selectedUser.username}</dd></div>
 									<div><dt>Email address</dt><dd>{selectedUser.email}</dd></div>
-									<div><dt>Home address</dt><dd>{selectedUser.address}</dd></div>
+									{selectedUser.accountType.toLowerCase() === "caretaker" && <div><dt>Mailing address</dt><dd>{selectedUser.mailingAddress}</dd></div>}
 									<div><dt>Phone number</dt><dd>{formatPhoneNumber(selectedUser.phone)}</dd></div>
 									<div><dt>Account Type</dt><dd>{selectedUser.accountType}</dd></div>
 								</dl>
@@ -229,6 +235,20 @@ function UserSearch() {
 					)}
 				</div>
 			</section>
+			{showSaveConfirmation && (
+				<div className="decision-dialog-backdrop">
+					<section className="decision-dialog" role="dialog" aria-modal="true" aria-labelledby="save-changes-title">
+						<button className="decision-dialog-close" type="button" aria-label="Close save confirmation dialog" onClick={() => setShowSaveConfirmation(false)}>X</button>
+						<p className="eyebrow">Confirm changes</p>
+						<h2 id="save-changes-title">Save account changes?</h2>
+						<p>Are you sure you want to save the updated contact information for {editedUser.firstName} {editedUser.lastName}?</p>
+						<div className="decision-dialog-actions">
+							<button className="cancel-button" type="button" onClick={() => setShowSaveConfirmation(false)}>Cancel</button>
+							<button className="login-button" type="button" onClick={confirmSaveChanges}>Save changes</button>
+						</div>
+					</section>
+				</div>
+			)}
 		</main>
 	);
 }
