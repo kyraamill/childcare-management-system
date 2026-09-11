@@ -8,9 +8,9 @@ const initialRequests = [
 		firstName: "Avery",
 		lastName: "Johnson",
         username: "ajohnson24",
-        accountType: "caretaker",
+        accountType: "Caretaker",
 		email: "avery.johnson@example.com",
-		address: "1428 Maple Street, Springfield, IL 62704",
+		mailingAddress: "1428 Maple Street, Springfield, IL 62704",
 		phone: "(217) 555-0142",
 	},
 	{
@@ -18,9 +18,9 @@ const initialRequests = [
 		firstName: "Jordan",
 		lastName: "Williams",
         username: "jwilliams19",
-        accountType: "staff",
+		accountType: "Staff member",
 		email: "jordan.williams@example.com",
-		address: "86 Oak Avenue, Springfield, IL 62703",
+		mailingAddress: "86 Oak Avenue, Springfield, IL 62703",
 		phone: "(217) 555-0188",
 	},
 	{
@@ -28,9 +28,9 @@ const initialRequests = [
 		firstName: "Morgan",
 		lastName: "Lee",
         username: "mlee90",
-        accountType: "caretaker",
+        accountType: "Caretaker",
 		email: "morgan.lee@example.com",
-		address: "510 Cedar Lane, Springfield, IL 62702",
+		mailingAddress: "510 Cedar Lane, Springfield, IL 62702",
 		phone: "(217) 555-0116",
 	},
 ];
@@ -40,20 +40,25 @@ function AddRequestPage() {
 	const [requests, setRequests] = useState(initialRequests);
 	const [selectedRequestId, setSelectedRequestId] = useState(initialRequests[0].id);
 	const [decisionMessage, setDecisionMessage] = useState("");
+	const [pendingDecision, setPendingDecision] = useState(null);
 
 	const selectedRequest = requests.find((request) => request.id === selectedRequestId);
 
 	function handleDecision(decision) {
 		if (!selectedRequest) return;
-		const action = decision === "approved" ? "approve" : "deny";
-		const isConfirmed = window.confirm(`Are you sure you want to ${action} ${selectedRequest.firstName} ${selectedRequest.lastName}'s request?`);
-		if (!isConfirmed) return;
+		setPendingDecision({ decision, request: selectedRequest });
+	}
 
-		const requestIndex = requests.findIndex((request) => request.id === selectedRequest.id);
+	function confirmDecision() {
+		if (!pendingDecision) return;
+		const { decision, request } = pendingDecision;
+
+		const requestIndex = requests.findIndex((currentRequest) => currentRequest.id === request.id);
 		const nextRequest = requests[requestIndex + 1] || requests[requestIndex - 1];
-		setRequests((currentRequests) => currentRequests.filter((request) => request.id !== selectedRequest.id));
+		setRequests((currentRequests) => currentRequests.filter((currentRequest) => currentRequest.id !== request.id));
 		setSelectedRequestId(nextRequest?.id ?? null);
-		setDecisionMessage(`${selectedRequest.firstName} ${selectedRequest.lastName}'s request was ${decision}.`);
+		setDecisionMessage(`${request.firstName} ${request.lastName}'s request was ${decision}.`);
+		setPendingDecision(null);
 	}
 
 	return (
@@ -89,10 +94,10 @@ function AddRequestPage() {
 									}}
 									aria-pressed={request.id === selectedRequestId}
 								>
-									<span className="request-avatar">{request.firstName[0]}{request.lastName[0]}</span>
+									<span className={`request-avatar request-avatar--${request.accountType.toLowerCase().replace(/\s+/g, "-")}`}>{request.firstName[0]}{request.lastName[0]}</span>
 									<span className="request-list-copy">
 										<strong>{request.firstName} {request.lastName}</strong>
-										<span>{request.email}</span>
+										<span>@{request.username}</span>
 									</span>
 								</button>
 							))}
@@ -110,7 +115,7 @@ function AddRequestPage() {
 							<dl className="request-details">
 								<div><dt>Username</dt><dd>@{selectedRequest.username}</dd></div>
 								<div><dt>Email address</dt><dd>{selectedRequest.email}</dd></div>
-								<div><dt>Home address</dt><dd>{selectedRequest.address}</dd></div>
+								{selectedRequest.accountType.toLowerCase() === "caretaker" && <div><dt>Mailing address</dt><dd>{selectedRequest.mailingAddress}</dd></div>}
 								<div><dt>Phone number</dt><dd>{selectedRequest.phone}</dd></div>
                                 <div><dt>Account Type</dt><dd>{selectedRequest.accountType}</dd></div>
 							</dl>
@@ -127,6 +132,20 @@ function AddRequestPage() {
 					)}
 				</div>
 			</section>
+			{pendingDecision && (
+				<div className="decision-dialog-backdrop">
+					<section className="decision-dialog" role="dialog" aria-modal="true" aria-labelledby="add-decision-title">
+						<button className="decision-dialog-close" type="button" aria-label="Close confirmation dialog" onClick={() => setPendingDecision(null)}>X</button>
+						<p className="eyebrow">Review request</p>
+						<h2 id="add-decision-title">{pendingDecision.decision === "approved" ? "Approve this request?" : "Deny this request?"}</h2>
+						<p>Are you sure you want to {pendingDecision.decision === "approved" ? "approve" : "deny"} {pendingDecision.request.firstName} {pendingDecision.request.lastName}'s account request?</p>
+						<div className="decision-dialog-actions">
+							<button className="cancel-button" type="button" onClick={() => setPendingDecision(null)}>Cancel</button>
+							<button className={pendingDecision.decision === "approved" ? "approve-button" : "deny-button"} type="button" onClick={confirmDecision}>{pendingDecision.decision === "approved" ? "Approve request" : "Deny request"}</button>
+						</div>
+					</section>
+				</div>
+			)}
 		</main>
 	);
 }

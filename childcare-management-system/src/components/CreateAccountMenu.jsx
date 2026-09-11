@@ -229,7 +229,7 @@ export const CreateAccountMenu = ({ showCreateAccount = true, showChangePassword
                         {passwordError && <p id="password-error" className="field-error">{passwordError}</p>}
                     </Modal.Body>
                 </form>
-                <Modal.Footer>
+                <Modal.Footer className="change-password-footer">
                     <Button className="login-button" type="submit" form="change-password-form">
                         Change Password
                     </Button>
