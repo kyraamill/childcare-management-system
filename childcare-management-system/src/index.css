@@ -331,6 +331,27 @@ body {
   gap: 8px;
 }
 
+.request-account-modal .modal-dialog {
+  max-width: 860px;
+}
+
+.request-account-modal .modal-body {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 16px;
+  padding-top: 8px;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.form-field.full-width {
+  grid-column: 1 / -1;
+}
+
 .account-type-selector {
   display: grid;
   flex: 1;
@@ -351,7 +372,7 @@ body {
 .create-account-form select {
   box-sizing: border-box;
   width: 100%;
-  padding: 10px 12px;
+  padding: 8px 10px;
   border: 1px solid var(--border);
   border-radius: 4px;
   background: white;
@@ -379,6 +400,7 @@ body {
 .create-account-form label {
   color: var(--text-h);
   font-weight: 600;
+  font-size: 0.85rem;
 }
 
 .change-password-form label,
@@ -400,7 +422,7 @@ body {
 .create-account-form input {
   box-sizing: border-box;
   width: 100%;
-  padding: 10px 12px;
+  padding: 8px 10px;
   border: 1px solid var(--border);
   border-radius: 4px;
 }
