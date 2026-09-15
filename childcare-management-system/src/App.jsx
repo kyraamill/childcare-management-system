@@ -7,6 +7,7 @@ import DeleteRequestPage from "./pages/delete-requests-page";
 import UserSearch from "./components/UserSreach";
 import StaffPage from "./pages/staff-page";
 import StaffAdmittanceReviewPage from "./pages/staff-admittance-review-page";
+import StaffRemoveRequestsPage from "./pages/staff-remove-requests-page";
 import StaffAttendancePage from "./pages/staff-attendance-page";
 
 //uses Router to navigate between pages
@@ -22,6 +23,7 @@ function App() {
         <Route path="/user-search" element={<UserSearch />} />
         <Route path="/staff" element={<StaffPage />} />
         <Route path="/staff/admittance-review" element={<StaffAdmittanceReviewPage />} />
+        <Route path="/staff/remove-requests" element={<StaffRemoveRequestsPage />} />
         <Route path="/staff/attendance" element={<StaffAttendancePage />} />
       </Routes>
     </BrowserRouter>

@@ -4,6 +4,7 @@ import StaffNavigationBar from "../components/StaffNavigationBar";
 function StaffPage() {
 	const navigate = useNavigate();
 	const pendingAdmittanceRequests = 2;
+	const pendingRemovalRequests = 2;
 
 	return (
 		<main className="staff-page">
@@ -20,6 +21,12 @@ function StaffPage() {
 						{pendingAdmittanceRequests}
 					</span>
 					<span>Review Admittance Requests</span>
+				</button>
+				<button className="administrator-menu-button" type="button" onClick={() => navigate("/staff/remove-requests")}>
+					<span className="administrator-request-count" aria-label={`${pendingRemovalRequests} requests awaiting review`}>
+						{pendingRemovalRequests}
+					</span>
+					<span>Review Child Removal Requests</span>
 				</button>
 				<button className="administrator-menu-button" type="button" onClick={() => navigate("/staff/attendance")}>
 					<span>View Attendance</span>
