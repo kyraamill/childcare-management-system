@@ -1284,6 +1284,45 @@ code {
   margin-top: 20px;
 }
 
+.staff-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.staff-form-field {
+  display: grid;
+  gap: 6px;
+  text-align: left;
+}
+
+.staff-form-field.full-width {
+  grid-column: 1 / -1;
+}
+
+.staff-form-field span {
+  display: block;
+  color: var(--text-h);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.staff-form-field input,
+.staff-form-field textarea,
+.staff-action-form select {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font: inherit;
+}
+
+.staff-form-field textarea {
+  resize: vertical;
+  min-height: 72px;
+}
+
 .staff-action-form .login-button,
 .staff-action-form .deny-button {
   width: 100%;
@@ -1310,8 +1349,8 @@ code {
 
 .staff-child-card {
   display: grid;
-  grid-template-columns: minmax(150px, 0.8fr) minmax(180px, 1fr) auto;
-  align-items: end;
+  grid-template-columns: minmax(160px, 0.8fr) minmax(220px, 1.2fr) auto;
+  align-items: center;
   gap: 16px;
   padding: 18px;
   border: 1px solid var(--border);
@@ -1340,10 +1379,15 @@ code {
   background: #e6f7ef;
 }
 
-.staff-child-card label {
+.staff-request-details {
   display: grid;
   gap: 6px;
-  font-size: 0.85rem;
+  font-size: 0.87rem;
+  color: #1d1d1d;
+}
+
+.staff-request-details p {
+  margin: 0;
 }
 
 .staff-attendance-actions {
