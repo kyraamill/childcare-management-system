@@ -1225,6 +1225,66 @@ code {
   margin: 8px 0;
 }
 
+.staff-menu {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  width: min(100%, 720px);
+  margin: 32px auto 0;
+}
+
+.staff-menu-button {
+  display: grid;
+  gap: 8px;
+  min-height: 112px;
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-top: 5px solid var(--indigo);
+  border-radius: 8px;
+  color: var(--text-h);
+  background: var(--bg);
+  box-shadow: var(--shadow);
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+  transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.staff-menu-button--watermelon {
+  border-top-color: var(--watermelon);
+}
+
+.staff-menu-button--turquoise {
+  border-top-color: var(--turquoise);
+}
+
+.staff-menu-button span {
+  color: #5d5a63;
+  font-size: 0.9rem;
+}
+
+.staff-menu-button:hover,
+.staff-menu-button:focus-visible {
+  border-color: var(--indigo);
+  box-shadow: 0 12px 20px rgba(14, 173, 105, 0.16);
+  outline: none;
+  transform: translateY(-2px);
+}
+
+.staff-task-panel {
+  width: min(100%, 720px);
+  min-height: 250px;
+  margin: 36px auto 0;
+  padding: 28px;
+  box-sizing: border-box;
+  border: 1px solid var(--border);
+  border-top: 5px solid var(--indigo);
+  border-radius: 8px;
+  background: var(--bg);
+  box-shadow: var(--shadow);
+  text-align: left;
+}
+
 .staff-status-message {
   margin-top: 24px;
   padding: 12px 16px;
@@ -1244,11 +1304,17 @@ code {
 
 .staff-action-panel,
 .staff-attendance-panel {
+  min-height: 250px;
   padding: 28px;
   border: 1px solid var(--border);
+  border-top: 5px solid var(--indigo);
   border-radius: 8px;
   background: var(--bg);
   box-shadow: var(--shadow);
+}
+
+.staff-action-panel:nth-child(2) {
+  border-top-color: var(--watermelon);
 }
 
 .staff-action-panel h2,
@@ -1270,6 +1336,7 @@ code {
 
 .staff-attendance-panel {
   grid-column: 1 / -1;
+  border-top-color: var(--turquoise);
 }
 
 .staff-panel-heading {
@@ -1293,8 +1360,10 @@ code {
   gap: 16px;
   padding: 18px;
   border: 1px solid var(--border);
+  border-left: 4px solid var(--golden-pollen);
   border-radius: 4px;
   background: #fcfcfa;
+  box-shadow: 0 4px 10px rgba(8, 6, 13, 0.06);
 }
 
 .staff-child-card h3 {
@@ -1396,6 +1465,14 @@ code {
 
   .staff-page {
     padding: 76px 16px 40px;
+  }
+
+  .staff-menu {
+    grid-template-columns: 1fr;
+  }
+
+  .staff-task-panel {
+    padding: 20px;
   }
 
   .staff-workspace {
