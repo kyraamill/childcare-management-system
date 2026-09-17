@@ -837,7 +837,7 @@ code {
 }
 
 .user-list-item .request-list-copy strong {
-  color: #fff;
+  color: var(--text-h);
 }
 
 .request-list-copy span {
