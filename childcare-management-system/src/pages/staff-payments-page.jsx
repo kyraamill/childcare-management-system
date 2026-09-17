@@ -156,7 +156,7 @@ function StaffPaymentsPage() {
 								<div><p className="eyebrow">View records</p><h2 id="payment-history-heading">{selectedChild.name}&apos;s payments</h2></div>
 							</div>
 							<div className="staff-child-list">
-								{childPayments.length === 0 ? <p className="staff-empty-state">No payment records for this child.</p> : childPayments.map((payment) => (
+								{childPayments.length === 0 ? <p className="staff-empty-state staff-payment-empty-state">No payment records for this child.</p> : childPayments.map((payment) => (
 									<article className="staff-child-card payment-record-card" key={payment.id}>
 										<div>
 											<h3>${Number(payment.amount).toFixed(2)}</h3>
