@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { CreateAccountMenu } from "../components/CreateAccountMenu";
 import StaffNavigationBar from "../components/StaffNavigationBar";
 import searchIcon from "../assets/Magnifying_glass_icon.svg.webp";
 
@@ -47,6 +48,7 @@ function StaffPage() {
 					<span>Log out</span>
 				</button>
 			</nav>
+			<CreateAccountMenu showCreateAccount={false} showChangePassword />
 
 			{showLogoutDialog && (
 				<div className="logout-dialog-backdrop">
