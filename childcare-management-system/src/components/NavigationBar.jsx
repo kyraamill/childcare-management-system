@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
+
 function NavigationBar() {
 	const navigate = useNavigate();
 	const [showLogoutDialog, setShowLogoutDialog] = useState(false);

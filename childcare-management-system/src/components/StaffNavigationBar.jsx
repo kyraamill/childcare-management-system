@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import searchIcon from "../assets/Magnifying_glass_icon.svg.webp";
 
 function StaffNavigationBar() {
 	const navigate = useNavigate();
@@ -13,9 +14,9 @@ function StaffNavigationBar() {
 		<nav className="top-navigation" aria-label="Staff navigation">
 			<span className="administrator-account-badge">Staff account</span>
 			<button type="button" onClick={() => navigate("/staff")}>Home</button>
-			<button type="button" onClick={() => navigate("/staff/admittance-review")}>Admittance review</button>
-			<button type="button" onClick={() => navigate("/staff/remove-requests")}>Removal Review</button>
-			<button type="button" onClick={() => navigate("/staff/children")}>Children Profiles</button>
+			<button type="button" onClick={() => navigate("/staff/admittance-review")}><span className="staff-review-icon staff-review-icon--admit" aria-hidden="true">+</span>Admittance review</button>
+			<button type="button" onClick={() => navigate("/staff/remove-requests")}><span className="staff-review-icon staff-review-icon--remove" aria-hidden="true">-</span>Removal Review</button>
+			<button type="button" onClick={() => navigate("/staff/children")}><img className="search-icon" src={searchIcon} alt="" aria-hidden="true"/>Profiles</button>
 			<button type="button" onClick={() => navigate("/staff/attendance")}>Attendance and Pickup</button>
 			<button type="button" onClick={() => navigate("/staff/payments")}>Payments</button>
 			<button type="button" onClick={() => setShowLogoutDialog(true)}>Logout</button>

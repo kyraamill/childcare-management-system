@@ -524,6 +524,9 @@ code {
 }
 
 .top-navigation button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   padding: 9px 14px;
   border: 0;
   border-radius: 4px;
@@ -532,6 +535,40 @@ code {
   cursor: pointer;
   font: 700 0.9rem/1 var(--sans);
 }
+
+.staff-review-icon {
+  display: inline-grid;
+  flex: 0 0 20px;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  color: white;
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.staff-review-icon--admit {
+  background: var(--jungle-green);
+}
+
+.staff-review-icon--remove {
+  background: var(--watermelon);
+}
+
+.staff-header h1 > .staff-review-icon {
+  display: inline-grid;
+  margin-right: 12px;
+  vertical-align: 0.08em;
+}
+
+.search-icon {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+}
+
 
 .top-navigation button:hover,
 .top-navigation button:focus-visible {
@@ -1666,4 +1703,11 @@ code {
   .user-edit-actions .cancel-button {
     width: 100%;
   }
+}
+
+.administrator-menu-button > .staff-review-icon {
+  flex-basis: 32px;
+  width: 32px;
+  height: 32px;
+  font-size: 1.25rem;
 }

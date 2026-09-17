@@ -53,7 +53,7 @@ function StaffAdmittanceReviewPage() {
 			<StaffNavigationBar />
 			<header className="staff-header">
 				<p className="eyebrow">Smart Children</p>
-				<h1 className="admin-main-text">Admittance review</h1>
+				<h1 className="admin-main-text"><span className="staff-review-icon staff-review-icon--admit" aria-hidden="true">+</span>Admittance review</h1>
 				<p>Review caretaker requests and make a final accept or deny decision for each child.</p>
 			</header>
 
