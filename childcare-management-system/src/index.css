@@ -567,6 +567,7 @@ code {
   width: 22px;
   height: 22px;
   object-fit: contain;
+  filter: brightness(0) invert(1);
 }
 
 
@@ -835,6 +836,10 @@ code {
   min-width: 0;
 }
 
+.user-list-item .request-list-copy strong {
+  color: #fff;
+}
+
 .request-list-copy span {
   overflow: hidden;
   color: #5d5a63;
@@ -994,7 +999,7 @@ code {
   min-height: 100svh;
   box-sizing: border-box;
   padding: 92px 24px 64px;
-  background: linear-gradient(135deg, #fff 0%, #fff8e5 100%);
+  background: #EAF4FF;
 }
 
 .users-header,
@@ -1099,6 +1104,7 @@ code {
 
 .user-details-panel h2 {
   margin: 0;
+  color: #fff;
 }
 
 .user-details-heading {
@@ -1205,7 +1211,7 @@ code {
   place-items: center;
   padding: 32px 24px;
   box-sizing: border-box;
-  background: linear-gradient(135deg, var(--indigo) 0%, #f8f7f2 100%);
+  background: #EAF4FF;
 }
 
 .staff-login-panel {
@@ -1269,7 +1275,7 @@ code {
   min-height: 100svh;
   box-sizing: border-box;
   padding: 92px 24px 64px;
-  background: linear-gradient(135deg, #fff 0%, #eefbf7 100%);
+  background: #EAF4FF;
 }
 
 .staff-header,
@@ -1525,7 +1531,7 @@ code {
 
 .staff-child-card h3 {
   margin: 0 0 8px;
-  color: var(--text-h);
+  color: #000;
   font-size: 1.05rem;
 }
 

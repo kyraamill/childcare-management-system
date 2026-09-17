@@ -12,6 +12,7 @@ export const Login = () => {
     const [verificationCode, setVerificationCode] = useState("");
     const [enteredCode, setEnteredCode] = useState("");
     const [verificationDestination, setVerificationDestination] = useState("");
+    const [verificationDisplayName, setVerificationDisplayName] = useState("");
 
     //defines what will happen when the submit button (log in) is clicked
     //if username or password is too short, error occurs and user is notified
@@ -27,6 +28,9 @@ export const Login = () => {
                 return;
             }
 
+            if (verificationDestination === "/staff") {
+                sessionStorage.setItem("staffDisplayName", verificationDisplayName);
+            }
             navigate(verificationDestination);
             return;
         }
@@ -41,7 +45,7 @@ export const Login = () => {
 
         const normalizedUsername = username.trim();
         const isAdmin = normalizedUsername === "Admin" && password === "Admin1234";
-        const isStaff = normalizedUsername === "Staff" && password === "Staff1234";
+        const isStaff = (normalizedUsername === "Staff" || normalizedUsername === "JohnD") && password === "Staff1234";
 
         if (!isAdmin && !isStaff) {
             nextErrors.credentials = "Use valid administrator or staff credentials to continue.";
@@ -57,12 +61,14 @@ export const Login = () => {
         setVerificationCode(nextVerificationCode);
         setEnteredCode("");
         setVerificationDestination(isStaff ? "/staff" : "/administrator");
+        setVerificationDisplayName(normalizedUsername === "JohnD" ? "John Doe" : "Staff account");
     }
 
     function handleVerificationClose() {
         setVerificationCode("");
         setEnteredCode("");
         setVerificationDestination("");
+        setVerificationDisplayName("");
         setErrors({});
     }
 

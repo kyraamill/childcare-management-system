@@ -5,14 +5,16 @@ import searchIcon from "../assets/Magnifying_glass_icon.svg.webp";
 function StaffNavigationBar() {
 	const navigate = useNavigate();
 	const [showLogoutDialog, setShowLogoutDialog] = useState(false);
+	const [staffDisplayName] = useState(() => sessionStorage.getItem("staffDisplayName") || "Staff account");
 
 	function handleLogout() {
+		sessionStorage.removeItem("staffDisplayName");
 		navigate("/");
 	}
 
 	return (
 		<nav className="top-navigation" aria-label="Staff navigation">
-			<span className="administrator-account-badge">Staff account</span>
+			<span className="administrator-account-badge">{staffDisplayName}</span>
 			<button type="button" onClick={() => navigate("/staff")}>Home</button>
 			<button type="button" onClick={() => navigate("/staff/admittance-review")}><span className="staff-review-icon staff-review-icon--admit" aria-hidden="true">+</span>Admittance review</button>
 			<button type="button" onClick={() => navigate("/staff/remove-requests")}><span className="staff-review-icon staff-review-icon--remove" aria-hidden="true">-</span>Removal Review</button>
