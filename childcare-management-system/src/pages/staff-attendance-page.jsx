@@ -15,6 +15,8 @@ function StaffAttendancePage() {
 	const [activeView, setActiveView] = useState("today");
 	const [historyDate, setHistoryDate] = useState("");
 	const [historyChild, setHistoryChild] = useState("");
+	const [selectedChildId, setSelectedChildId] = useState("");
+	const selectedChild = children.find((child) => child.id === Number(selectedChildId));
 
 	function handleAttendance(childId, action, caretaker, date, time) {
 		const child = children.find((currentChild) => currentChild.id === childId);
@@ -77,18 +79,27 @@ function StaffAttendancePage() {
 								</div>
 								<span className="queue-count">{children.length}</span>
 							</div>
+							<div className="staff-action-form" style={{ marginTop: "0" }}>
+								<label className="staff-form-field">
+									<span>Choose a child to verify</span>
+									<select value={selectedChildId} onChange={(event) => setSelectedChildId(event.target.value)}>
+										<option value="">Select child</option>
+										{children.map((child) => <option key={child.id} value={child.id}>{child.name}</option>)}
+									</select>
+								</label>
+							</div>
+							{selectedChild ? (
 							<div className="staff-child-list">
-								{children.map((child) => (
-									<article className="staff-child-card" key={child.id}>
+								<article className="staff-child-card" key={selectedChild.id}>
 										<div>
-											<h3>{child.name}</h3>
-											<span className={`staff-child-status ${child.status === "Present" ? "present" : ""}`}>{child.status}</span>
+											<h3>{selectedChild.name}</h3>
+											<span className={`staff-child-status ${selectedChild.status === "Present" ? "present" : ""}`}>{selectedChild.status}</span>
 										</div>
-										{child.group && <p><strong>Group:</strong> {child.group}</p>}
+										{selectedChild.group && <p><strong>Group:</strong> {selectedChild.group}</p>}
 										<label>Authorized caretaker
 											<select defaultValue="">
 												<option value="">Select caretaker</option>
-												{child.authorizedCaretakers.map((caretaker) => <option key={caretaker}>{caretaker}</option>)}
+												{selectedChild.authorizedCaretakers.map((caretaker) => <option key={caretaker}>{caretaker}</option>)}
 											</select>
 										</label>
 										<div className="staff-form-grid" style={{ marginTop: "12px" }}>
@@ -98,16 +109,16 @@ function StaffAttendancePage() {
 										<div className="staff-attendance-actions">
 											<button className="approve-button" type="button" onClick={(event) => {
 												const article = event.currentTarget.closest("article");
-												handleAttendance(child.id, "drop-off", article.querySelector("select").value, article.querySelectorAll("input")[0].value, article.querySelectorAll("input")[1].value);
+												handleAttendance(selectedChild.id, "drop-off", article.querySelector("select").value, article.querySelectorAll("input")[0].value, article.querySelectorAll("input")[1].value);
 											}}>Verify drop-off</button>
 											<button className="deny-button" type="button" onClick={(event) => {
 												const article = event.currentTarget.closest("article");
-												handleAttendance(child.id, "pick-up", article.querySelector("select").value, article.querySelectorAll("input")[0].value, article.querySelectorAll("input")[1].value);
+												handleAttendance(selectedChild.id, "pick-up", article.querySelector("select").value, article.querySelectorAll("input")[0].value, article.querySelectorAll("input")[1].value);
 											}}>Verify pick-up</button>
 										</div>
 									</article>
-								))}
 							</div>
+							) : <p className="empty-queue">Select a child to show the attendance verification options.</p>}
 						</div>
 					)}
 
