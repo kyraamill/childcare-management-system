@@ -13,11 +13,26 @@ export const CreateAccountMenu = ({ showCreateAccount = true, showChangePassword
     const [lastName, setLastName] = useState("");
     const [email, setEmail] = useState("");
     const [phoneNumber, setPhoneNumber] = useState("");
-    const [mailingAddress, setMailingAddress] = useState("");
+    const emptyAddress = {
+        addressLine1: "",
+        addressLine2: "",
+        city: "",
+        state: "",
+        zipcode: "",
+        country: "",
+    };
+    const [mailingAddress, setMailingAddress] = useState(emptyAddress);
     const [oldPassword, setOldPassword] = useState("");
     const [newPassword, setNewPassword] = useState("");
     const [confirmPassword, setConfirmPassword] = useState("");
     const [passwordError, setPasswordError] = useState("");
+
+    function updateAddressField(fieldName, value) {
+        setMailingAddress((currentAddress) => ({
+            ...currentAddress,
+            [fieldName]: value,
+        }));
+    }
 
     function handleClose() {
         setShow(false);
@@ -26,7 +41,7 @@ export const CreateAccountMenu = ({ showCreateAccount = true, showChangePassword
         setLastName("");
         setEmail("");
         setPhoneNumber("");
-        setMailingAddress("");
+        setMailingAddress(emptyAddress);
     }
 
     function handleSubmit(event) {
@@ -91,69 +106,156 @@ export const CreateAccountMenu = ({ showCreateAccount = true, showChangePassword
                             onChange={(event) => setAccountType(event.target.value)}
                             required
                         >
-                            <option value="staff member">Staff member</option>
+                            <option value="staff member">Staff Member</option>
                             <option value="caretaker">Caretaker</option>
                         </select>
                     </div>
                 </Modal.Header>
                 <form id="account-request-form" className="create-account-form" onSubmit={handleSubmit}>
                     <Modal.Body>
-                        <label htmlFor="first-name">First name</label>
-                        <input
-                            id="first-name"
-                            name="firstName"
-                            type="text"
-                            value={firstName}
-                            onChange={(event) => setFirstName(event.target.value)}
-                            autoComplete="given-name"
-                            required
-                        />
+                        <div className="form-field">
+                            <label htmlFor="first-name">First name</label>
+                            <input
+                                id="first-name"
+                                name="firstName"
+                                type="text"
+                                value={firstName}
+                                onChange={(event) => setFirstName(event.target.value)}
+                                autoComplete="given-name"
+                                required
+                            />
+                        </div>
 
-                        <label htmlFor="last-name">Last name</label>
-                        <input
-                            id="last-name"
-                            name="lastName"
-                            type="text"
-                            value={lastName}
-                            onChange={(event) => setLastName(event.target.value)}
-                            autoComplete="family-name"
-                            required
-                        />
+                        <div className="form-field">
+                            <label htmlFor="last-name">Last name</label>
+                            <input
+                                id="last-name"
+                                name="lastName"
+                                type="text"
+                                value={lastName}
+                                onChange={(event) => setLastName(event.target.value)}
+                                autoComplete="family-name"
+                                required
+                            />
+                        </div>
 
-                        <label htmlFor="email-address">Email address</label>
-                        <input
-                            id="email-address"
-                            name="email"
-                            type="email"
-                            value={email}
-                            onChange={(event) => setEmail(event.target.value)}
-                            autoComplete="email"
-                            required
-                        />
+                        <div className="form-field full-width">
+                            <label htmlFor="email-address">Email address</label>
+                            <input
+                                id="email-address"
+                                name="email"
+                                type="email"
+                                value={email}
+                                onChange={(event) => setEmail(event.target.value)}
+                                autoComplete="email"
+                                required
+                            />
+                        </div>
 
-                        <label htmlFor="phone-number">Phone number</label>
-                        <input
-                            id="phone-number"
-                            name="phoneNumber"
-                            type="tel"
-                            value={phoneNumber}
-                            onChange={(event) => setPhoneNumber(event.target.value)}
-                            autoComplete="tel"
-                            required
-                        />
+                        <div className="form-field full-width">
+                            <label htmlFor="phone-number">Phone number</label>
+                            <input
+                                id="phone-number"
+                                name="phoneNumber"
+                                type="tel"
+                                value={phoneNumber}
+                                onChange={(event) => setPhoneNumber(event.target.value)}
+                                autoComplete="tel"
+                                required
+                            />
+                        </div>
 
                         {accountType === "caretaker" && (
                             <>
-                                <label htmlFor="mailing-address">Mailing address</label>
-                                <input
-                                    id="mailing-address"
-                                    name="mailingAddress"
-                                    type="text"
-                                    value={mailingAddress}
-                                    onChange={(event) => setMailingAddress(event.target.value)}
-                                    autoComplete="street-address"
-                                    required
-                                />
+                                <div className="form-field full-width">
+                                    <label htmlFor="address-line-1">Address line 1</label>
+                                    <input
+                                        id="address-line-1"
+                                        name="addressLine1"
+                                        type="text"
+                                        value={mailingAddress.addressLine1}
+                                        onChange={(event) => updateAddressField("addressLine1", event.target.value)}
+                                        autoComplete="address-line1"
+                                        required
+                                    />
+                                </div>
+
+                                <div className="form-field full-width">
+                                    <label htmlFor="address-line-2">Address line 2</label>
+                                    <input
+                                        id="address-line-2"
+                                        name="addressLine2"
+                                        type="text"
+                                        value={mailingAddress.addressLine2}
+                                        onChange={(event) => updateAddressField("addressLine2", event.target.value)}
+                                        autoComplete="address-line2"
+                                    />
+                                </div>
+
+                                <div className="form-field">
+                                    <label htmlFor="city">City</label>
+                                    <input
+                                        id="city"
+                                        name="city"
+                                        type="text"
+                                        value={mailingAddress.city}
+                                        onChange={(event) => updateAddressField("city", event.target.value)}
+                                        autoComplete="address-level2"
+                                        required
+                                    />
+                                </div>
+
+                                <div className="form-field">
+                                    <label htmlFor="state">State</label>
+                                    <input
+                                        id="state"
+                                        name="state"
+                                        type="text"
+                                        value={mailingAddress.state}
+                                        onChange={(event) => updateAddressField("state", event.target.value)}
+                                        autoComplete="address-level1"
+                                        required
+                                    />
+                                </div>
+
+                                <div className="form-field">
+                                    <label htmlFor="zipcode">Zipcode</label>
+                                    <input
+                                        id="zipcode"
+                                        name="zipcode"
+                                        type="text"
+                                        value={mailingAddress.zipcode}
+                                        onChange={(event) => updateAddressField("zipcode", event.target.value)}
+                                        autoComplete="postal-code"
+                                        required
+                                    />
+                                </div>
+
+                                <div className="form-field">
+                                    <label htmlFor="country">Country</label>
+                                    <select
+                                        id="country"
+                                        name="country"
+                                        value={mailingAddress.country}
+                                        onChange={(event) => updateAddressField("country", event.target.value)}
+                                        autoComplete="country-name"
+                                        required
+                                    >
+                                        <option value="">Select a country</option>
+                                        <option value="United States">United States</option>
+                                        <option value="Canada">Canada</option>
+                                        <option value="United Kingdom">United Kingdom</option>
+                                        <option value="Australia">Australia</option>
+                                        <option value="India">India</option>
+                                        <option value="Mexico">Mexico</option>
+                                        <option value="Germany">Germany</option>
+                                        <option value="France">France</option>
+                                        <option value="Spain">Spain</option>
+                                        <option value="Japan">Japan</option>
+                                        <option value="South Korea">South Korea</option>
+                                        <option value="Brazil">Brazil</option>
+                                    </select>
+                                </div>
                             </>
                         )}
                     </Modal.Body>

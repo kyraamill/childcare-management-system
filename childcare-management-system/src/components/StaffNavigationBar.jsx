@@ -13,8 +13,7 @@ function StaffNavigationBar() {
 		<nav className="top-navigation" aria-label="Staff navigation">
 			<span className="administrator-account-badge">Staff account</span>
 			<button type="button" onClick={() => navigate("/staff")}>Home</button>
-			<button type="button" onClick={() => navigate("/staff/admit")}>Admit</button>
-			<button type="button" onClick={() => navigate("/staff/remove")}>Remove</button>
+			<button type="button" onClick={() => navigate("/staff/admittance-review")}>Admittance review</button>
 			<button type="button" onClick={() => navigate("/staff/attendance")}>Attendance</button>
 			<button type="button" onClick={() => setShowLogoutDialog(true)}>Logout</button>
 			{showLogoutDialog && (

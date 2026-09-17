@@ -1,14 +1,10 @@
 import { useNavigate } from "react-router-dom";
 import StaffNavigationBar from "../components/StaffNavigationBar";
 
-const staffOptions = [
-	{ path: "/staff/admit", label: "Admit a child", description: "Add a child to today's present roster.", accent: "indigo" },
-	{ path: "/staff/remove", label: "Remove a child", description: "Remove a child from today's roster.", accent: "watermelon" },
-	{ path: "/staff/attendance", label: "Drop-off and pick-up", description: "Verify attendance with an authorized caretaker.", accent: "turquoise" },
-];
-
 function StaffPage() {
 	const navigate = useNavigate();
+	const pendingAdmittanceRequests = 2;
+	const pendingRemovalRequests = 2;
 
 	return (
 		<main className="staff-page">
@@ -16,17 +12,26 @@ function StaffPage() {
 			<header className="staff-header">
 				<p className="eyebrow">Smart Children</p>
 				<h1 className="admin-main-text">Staff dashboard</h1>
-				<p>Manage the daily roster and verify every authorized handoff.</p>
+				<p>Review requests, manage attendance, and keep each child’s care information organized.</p>
 			</header>
 
-			<section className="staff-menu" aria-label="Staff functions">
-				{staffOptions.map((option) => (
-					<button className={`staff-menu-button staff-menu-button--${option.accent}`} key={option.path} type="button" onClick={() => navigate(option.path)}>
-						<strong>{option.label}</strong>
-						<span>{option.description}</span>
-					</button>
-				))}
-			</section>
+			<nav className="administrator-menu" aria-label="Staff dashboard options">
+				<button className="administrator-menu-button" type="button" onClick={() => navigate("/staff/admittance-review")}>
+					<span className="administrator-request-count" aria-label={`${pendingAdmittanceRequests} requests awaiting review`}>
+						{pendingAdmittanceRequests}
+					</span>
+					<span>Review Admittance Requests</span>
+				</button>
+				<button className="administrator-menu-button" type="button" onClick={() => navigate("/staff/remove-requests")}>
+					<span className="administrator-request-count" aria-label={`${pendingRemovalRequests} requests awaiting review`}>
+						{pendingRemovalRequests}
+					</span>
+					<span>Review Child Removal Requests</span>
+				</button>
+				<button className="administrator-menu-button" type="button" onClick={() => navigate("/staff/attendance")}>
+					<span>View Attendance</span>
+				</button>
+			</nav>
 		</main>
 	);
 }
