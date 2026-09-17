@@ -33,9 +33,9 @@ const initialPaymentRecords = [
 ];
 
 const children = [
-	{ id: 1, name: "Avery Johnson", group: "Sunflowers" },
-	{ id: 2, name: "Jordan Williams", group: "Bluebirds" },
-	{ id: 3, name: "Sofia Martinez", group: "Sunflowers" },
+	{ id: 1, name: "Avery Johnson", group: "Sunflowers", monthlyDue: 850 },
+	{ id: 2, name: "Jordan Williams", group: "Bluebirds", monthlyDue: 850 },
+	{ id: 3, name: "Sofia Martinez", group: "Sunflowers", monthlyDue: 850 },
 ];
 
 const emptyForm = {
@@ -55,18 +55,30 @@ function StaffPaymentsPage() {
 	const [form, setForm] = useState(emptyForm);
 	const [editingPaymentId, setEditingPaymentId] = useState(null);
 	const [message, setMessage] = useState("");
+	const [childSearch, setChildSearch] = useState("");
+	const [isChildPickerOpen, setIsChildPickerOpen] = useState(false);
 
 	const selectedChild = children.find((child) => child.id === Number(selectedChildId));
+	const filteredChildren = children.filter((child) => {
+		const searchValue = childSearch.trim().toLowerCase();
+		return !searchValue || `${child.name} ${child.group}`.toLowerCase().includes(searchValue);
+	});
 	const childPayments = paymentRecords.filter((payment) => payment.childId === Number(selectedChildId));
 	const totalPaid = childPayments
 		.filter((payment) => payment.status === "Paid")
 		.reduce((total, payment) => total + Number(payment.amount), 0);
+	const pendingDue = childPayments
+		.filter((payment) => payment.status === "Pending" || payment.status === "Overdue")
+		.reduce((total, payment) => total + Number(payment.amount), 0);
+	const balanceDue = Math.max(selectedChild.monthlyDue - totalPaid, 0) + pendingDue;
 
-	function handleChildChange(event) {
-		setSelectedChildId(Number(event.target.value));
+	function handleChildChange(childId) {
+		setSelectedChildId(childId);
 		setEditingPaymentId(null);
 		setForm(emptyForm);
 		setMessage("");
+		setChildSearch("");
+		setIsChildPickerOpen(false);
 	}
 
 	function handleFormChange(event) {
@@ -137,16 +149,52 @@ function StaffPaymentsPage() {
 					</div>
 
 					<div className="staff-action-form">
-						<label htmlFor="payment-child">Child
-							<select id="payment-child" value={selectedChildId} onChange={handleChildChange}>
-								{children.map((child) => <option key={child.id} value={child.id}>{child.name} ({child.group})</option>)}
-							</select>
-						</label>
+						<span className="staff-form-field-label">Child</span>
+						<div className="child-picker">
+							<button
+								className="child-picker-trigger"
+								type="button"
+								aria-haspopup="listbox"
+								aria-expanded={isChildPickerOpen}
+								onClick={() => setIsChildPickerOpen((isOpen) => !isOpen)}
+							>
+								{selectedChild.name} ({selectedChild.group})
+								<span aria-hidden="true">{isChildPickerOpen ? "^" : "v"}</span>
+							</button>
+							{isChildPickerOpen && (
+								<div className="child-picker-menu">
+									<input
+										className="child-picker-search"
+										id="payment-child-search"
+										type="search"
+										value={childSearch}
+										onChange={(event) => setChildSearch(event.target.value)}
+										placeholder="Search by child or group"
+										autoFocus
+									/>
+									<div role="listbox" aria-label="Children">
+										{filteredChildren.length > 0 ? filteredChildren.map((child) => (
+											<button
+												className={`child-picker-option ${child.id === Number(selectedChildId) ? "selected" : ""}`}
+												key={child.id}
+												type="button"
+												role="option"
+												aria-selected={child.id === Number(selectedChildId)}
+												onClick={() => handleChildChange(child.id)}
+											>
+												{child.name} ({child.group})
+											</button>
+										)) : <p className="child-picker-empty">No children found.</p>}
+									</div>
+								</div>
+							)}
+						</div>
 					</div>
 
 					<div className="staff-payment-summary">
 						<div><span>Child</span><strong>{selectedChild.name}</strong></div>
 						<div><span>Paid total</span><strong>${totalPaid.toFixed(2)}</strong></div>
+						<div><span>Balance due</span><strong>${balanceDue.toFixed(2)}</strong></div>
 						<div><span>Records</span><strong>{childPayments.length}</strong></div>
 					</div>
 

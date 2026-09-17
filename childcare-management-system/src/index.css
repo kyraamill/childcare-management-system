@@ -1438,6 +1438,90 @@ code {
   margin-top: 8px;
 }
 
+.staff-form-field-label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--text-h);
+  font-weight: 700;
+}
+
+.child-picker {
+  position: relative;
+}
+
+.child-picker-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 11px 12px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text);
+  background: var(--bg);
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.child-picker-trigger span {
+  color: var(--text-h);
+  font-size: 0.8rem;
+}
+
+.child-picker-menu {
+  position: absolute;
+  z-index: 2;
+  top: calc(100% + 4px);
+  right: 0;
+  left: 0;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg);
+  box-shadow: var(--shadow);
+}
+
+.child-picker-search {
+  box-sizing: border-box;
+  width: 100%;
+  margin-bottom: 6px;
+  padding: 9px 10px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text);
+  background: var(--bg);
+  font: inherit;
+}
+
+.child-picker-option {
+  display: block;
+  width: 100%;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 4px;
+  color: var(--text);
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.child-picker-option:hover,
+.child-picker-option:focus-visible,
+.child-picker-option.selected {
+  color: #000;
+  background: #EAF4FF;
+  outline: none;
+}
+
+.child-picker-empty {
+  margin: 8px 10px;
+  color: var(--text);
+  font-size: 0.9rem;
+}
+
 .staff-attendance-panel {
   grid-column: 1 / -1;
   border-top-color: var(--turquoise);
@@ -1452,7 +1536,7 @@ code {
 
 .staff-payment-summary {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
   margin-top: 20px;
 }
