@@ -1442,8 +1442,21 @@ code {
   background: #fcfcfa;
 }
 
+.staff-payment-form h2,
+.staff-payment-form .staff-form-field span {
+  color: #000;
+}
+
 .payment-record-card {
   grid-template-columns: minmax(120px, 0.7fr) minmax(160px, 1.2fr) auto;
+}
+
+.staff-child-card.payment-record-card h3 {
+  color: #000;
+}
+
+.staff-payment-empty-state {
+  color: #fff;
 }
 
 .staff-panel-heading {
