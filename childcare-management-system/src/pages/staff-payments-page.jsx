@@ -228,7 +228,7 @@ function StaffPaymentsPage() {
 							<div className="staff-form-grid">
 								<label className="staff-form-field"><span>Date</span><input name="date" type="date" value={form.date} onChange={handleFormChange} required /></label>
 								<label className="staff-form-field"><span>Amount</span><input name="amount" type="number" min="0.01" step="0.01" value={form.amount} onChange={handleFormChange} placeholder="0.00" required /></label>
-								<label className="staff-form-field"><span>Payment method</span><select name="method" value={form.method} onChange={handleFormChange}><option>Bank transfer</option><option>Card</option><option>Cash</option><option>Direct debit</option></select></label>
+								<label className="staff-form-field"><span>Payment method</span><select name="method" value={form.method} onChange={handleFormChange}><option>Bank transfer</option><option>Card</option><option>Cash</option><option>Check</option><option>Direct debit</option></select></label>
 								<label className="staff-form-field"><span>Status</span><select name="status" value={form.status} onChange={handleFormChange}><option>Paid</option><option>Pending</option><option>Overdue</option></select></label>
 								<label className="staff-form-field full-width"><span>Notes</span><textarea name="notes" value={form.notes} onChange={handleFormChange} placeholder="Optional payment details" /></label>
 							</div>
