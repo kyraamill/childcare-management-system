@@ -5,12 +5,14 @@ const initialChildren = [
 	{
 		id: 1,
 		name: "Avery Johnson",
+		group: "Sunflowers",
 		authorizedCaretakers: ["Maria Johnson", "David Johnson"],
 		status: "Not checked in",
 	},
 	{
 		id: 2,
 		name: "Jordan Williams",
+		group: "Bluebirds",
 		authorizedCaretakers: ["Tanya Williams"],
 		status: "Present",
 	},
@@ -24,10 +26,10 @@ function StaffAttendancePage() {
 	const [historyChild, setHistoryChild] = useState("");
 
 	const pastAttendanceRecords = [
-		{ date: "2026-09-15", time: "08:15", child: "Avery Johnson", action: "Dropped off", caretaker: "Maria Johnson" },
-		{ date: "2026-09-15", time: "17:40", child: "Jordan Williams", action: "Picked up", caretaker: "Tanya Williams" },
-		{ date: "2026-09-14", time: "08:30", child: "Avery Johnson", action: "Dropped off", caretaker: "David Johnson" },
-		{ date: "2026-09-14", time: "16:55", child: "Sofia Martinez", action: "Picked up", caretaker: "Luis Martinez" },
+		{ date: "2026-09-15", time: "08:15", child: "Avery Johnson", group: "Sunflowers", action: "Dropped off", caretaker: "Maria Johnson" },
+		{ date: "2026-09-15", time: "17:40", child: "Jordan Williams", group: "Bluebirds", action: "Picked up", caretaker: "Tanya Williams" },
+		{ date: "2026-09-14", time: "08:30", child: "Avery Johnson", group: "Sunflowers", action: "Dropped off", caretaker: "David Johnson" },
+		{ date: "2026-09-14", time: "16:55", child: "Sofia Martinez", group: "Sunflowers", action: "Picked up", caretaker: "Luis Martinez" },
 	];
 
 	const filteredPastRecords = pastAttendanceRecords.filter((record) => {
@@ -109,6 +111,7 @@ function StaffAttendancePage() {
 											<h3>{child.name}</h3>
 											<span className={`staff-child-status ${child.status === "Present" ? "present" : ""}`}>{child.status}</span>
 										</div>
+										<p><strong>Group:</strong> {child.group}</p>
 										<label>Authorized caretaker
 											<select defaultValue="">
 												<option value="">Select caretaker</option>
@@ -178,6 +181,7 @@ function StaffAttendancePage() {
 										<div className="staff-request-details">
 											<p><strong>Date:</strong> {record.date}</p>
 											<p><strong>Time:</strong> {record.time}</p>
+											<p><strong>Group:</strong> {record.group}</p>
 											<p><strong>Caretaker:</strong> {record.caretaker}</p>
 										</div>
 									</article>

@@ -8,6 +8,8 @@ const childRecords = [
 		firstName: "Avery",
 		lastName: "Johnson",
 		dateOfBirth: "2019-03-14",
+		medication: "None",
+		group: "Sunflowers",
 		primaryCaretakerFirstName: "Maria",
 		primaryCaretakerLastName: "Johnson",
 		otherCaretakers: ["David Johnson", "Rachel Lee"],
@@ -18,6 +20,8 @@ const childRecords = [
 		firstName: "Jordan",
 		lastName: "Williams",
 		dateOfBirth: "2018-08-02",
+		medication: "Albuterol inhaler as needed",
+		group: "Bluebirds",
 		primaryCaretakerFirstName: "Tanya",
 		primaryCaretakerLastName: "Williams",
 		otherCaretakers: ["Marcus Williams"],
@@ -28,6 +32,8 @@ const childRecords = [
 		firstName: "Sofia",
 		lastName: "Martinez",
 		dateOfBirth: "2020-11-25",
+		medication: "None",
+		group: "Sunflowers",
 		primaryCaretakerFirstName: "Luis",
 		primaryCaretakerLastName: "Martinez",
 		otherCaretakers: ["Ana Martinez", "Carmen Ruiz"],
@@ -41,7 +47,7 @@ function StaffChildSearch() {
 	const [selectedChild, setSelectedChild] = useState(null);
 
 	const matchingChildren = childRecords.filter((child) => {
-		const searchableText = `${child.firstName} ${child.lastName} ${child.dateOfBirth}`.toLowerCase();
+		const searchableText = `${child.firstName} ${child.lastName} ${child.dateOfBirth} ${child.group}`.toLowerCase();
 		return searchableText.includes(searchTerm.trim().toLowerCase());
 	});
 
@@ -68,7 +74,7 @@ function StaffChildSearch() {
 				</button>
 				<p className="eyebrow">Child directory</p>
 				<h1 className="admin-main-text">View and search children</h1>
-				<p>Search by child first name, last name, or date of birth.</p>
+				<p>Search by child first name, last name, date of birth, or group.</p>
 			</header>
 
 			<section className="users-workspace" aria-label="Child search workspace">
@@ -81,7 +87,7 @@ function StaffChildSearch() {
 								type="search"
 								value={searchTerm}
 								onChange={handleSearchChange}
-								placeholder="e.g. Avery or 2019-03-14"
+								placeholder="e.g. Avery or Sunflowers"
 							/>
 							<button className="login-button user-search-button" type="submit">Search</button>
 						</div>
@@ -121,6 +127,8 @@ function StaffChildSearch() {
 								<div><dt>First name</dt><dd>{selectedChild.firstName}</dd></div>
 								<div><dt>Last name</dt><dd>{selectedChild.lastName}</dd></div>
 								<div><dt>Date of birth</dt><dd>{selectedChild.dateOfBirth}</dd></div>
+								<div><dt>Medication</dt><dd>{selectedChild.medication}</dd></div>
+								<div><dt>Group</dt><dd>{selectedChild.group}</dd></div>
 								<div><dt>Primary caretaker first name</dt><dd>{selectedChild.primaryCaretakerFirstName}</dd></div>
 								<div><dt>Primary caretaker last name</dt><dd>{selectedChild.primaryCaretakerLastName}</dd></div>
 								<div><dt>Other caretakers</dt><dd>{selectedChild.otherCaretakers.length > 0 ? selectedChild.otherCaretakers.join(", ") : "None listed"}</dd></div>
