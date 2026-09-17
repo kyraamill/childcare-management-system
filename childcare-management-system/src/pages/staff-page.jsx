@@ -34,6 +34,9 @@ function StaffPage() {
 				<button className="administrator-menu-button" type="button" onClick={() => navigate("/staff/children")}>
 					<span>View / Search Children</span>
 				</button>
+				<button className="administrator-menu-button" type="button" onClick={() => navigate("/staff/payments")}>
+					<span>Manage Payments</span>
+				</button>
 			</nav>
 		</main>
 	);

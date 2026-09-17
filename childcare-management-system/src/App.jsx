@@ -9,6 +9,7 @@ import StaffPage from "./pages/staff-page";
 import StaffAdmittanceReviewPage from "./pages/staff-admittance-review-page";
 import StaffRemoveRequestsPage from "./pages/staff-remove-requests-page";
 import StaffAttendancePage from "./pages/staff-attendance-page";
+import StaffPaymentsPage from "./pages/staff-payments-page";
 import StaffChildSearch from "./components/StaffChildSearch";
 
 //uses Router to navigate between pages
@@ -26,6 +27,7 @@ function App() {
         <Route path="/staff/admittance-review" element={<StaffAdmittanceReviewPage />} />
         <Route path="/staff/remove-requests" element={<StaffRemoveRequestsPage />} />
         <Route path="/staff/attendance" element={<StaffAttendancePage />} />
+        <Route path="/staff/payments" element={<StaffPaymentsPage />} />
         <Route path="/staff/children" element={<StaffChildSearch />} />
       </Routes>
     </BrowserRouter>

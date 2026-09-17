@@ -134,6 +134,9 @@ function StaffChildSearch() {
 								<div><dt>Other caretakers</dt><dd>{selectedChild.otherCaretakers.length > 0 ? selectedChild.otherCaretakers.join(", ") : "None listed"}</dd></div>
 								<div><dt>Status</dt><dd>{selectedChild.status}</dd></div>
 							</dl>
+							<button className="login-button" type="button" onClick={() => navigate(`/staff/payments?child=${encodeURIComponent(`${selectedChild.firstName} ${selectedChild.lastName}`)}`)}>
+								View payments
+							</button>
 						</>
 					) : (
 						<div className="no-selection">

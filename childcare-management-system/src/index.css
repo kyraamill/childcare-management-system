@@ -1400,6 +1400,52 @@ code {
   border-top-color: var(--turquoise);
 }
 
+.staff-payment-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(280px, 0.8fr);
+  gap: 24px;
+  margin-top: 24px;
+}
+
+.staff-payment-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.staff-payment-summary div {
+  display: grid;
+  gap: 4px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: #fcfcfa;
+}
+
+.staff-payment-summary span {
+  color: #000;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.staff-payment-summary strong {
+  color: #000;
+  font-size: 1.05rem;
+}
+
+.staff-payment-form {
+  align-self: start;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: #fcfcfa;
+}
+
+.payment-record-card {
+  grid-template-columns: minmax(120px, 0.7fr) minmax(160px, 1.2fr) auto;
+}
+
 .staff-panel-heading {
   display: flex;
   align-items: center;
@@ -1557,6 +1603,11 @@ code {
   .staff-child-card {
     grid-template-columns: 1fr;
     align-items: stretch;
+  }
+
+  .staff-payment-layout,
+  .staff-payment-summary {
+    grid-template-columns: 1fr;
   }
 
   .staff-attendance-actions {
