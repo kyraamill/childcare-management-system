@@ -9,6 +9,8 @@ const initialRemovalRequests = [
 		primaryCaretakerFirstName: "Elena",
 		primaryCaretakerLastName: "Garcia",
 		dateOfBirth: "2019-06-12",
+		medication: "None",
+		group: "Sunflowers",
 		otherCaretakers: ["Carlos Garcia", "Marta Garcia"],
 		status: "Pending review",
 	},
@@ -19,6 +21,8 @@ const initialRemovalRequests = [
 		primaryCaretakerFirstName: "Priya",
 		primaryCaretakerLastName: "Patel",
 		dateOfBirth: "2020-09-03",
+		medication: "Epinephrine auto-injector for emergencies",
+		group: "Bluebirds",
 		otherCaretakers: ["Raj Patel"],
 		status: "Pending review",
 	},
@@ -77,6 +81,8 @@ function StaffRemoveRequestsPage() {
 									<div className="staff-request-details">
 										<p><strong>Primary caretaker:</strong> {request.primaryCaretakerFirstName} {request.primaryCaretakerLastName}</p>
 										<p><strong>Date of birth:</strong> {request.dateOfBirth}</p>
+										<p><strong>Medication:</strong> {request.medication}</p>
+										<p><strong>Group:</strong> {request.group}</p>
 										<p><strong>Other caretakers:</strong> {request.otherCaretakers.length ? request.otherCaretakers.join(", ") : "None listed"}</p>
 									</div>
 									<div className="staff-attendance-actions">

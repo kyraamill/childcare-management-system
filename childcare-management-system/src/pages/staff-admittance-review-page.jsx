@@ -9,6 +9,8 @@ const initialAdmissionRequests = [
 		primaryCaretakerFirstName: "Maria",
 		primaryCaretakerLastName: "Johnson",
 		dateOfBirth: "2021-04-15",
+		medication: "None",
+		group: "Sunflowers",
 		otherCaretakers: ["David Johnson", "Sofia Johnson"],
 		status: "Pending review",
 	},
@@ -19,6 +21,8 @@ const initialAdmissionRequests = [
 		primaryCaretakerFirstName: "Tanya",
 		primaryCaretakerLastName: "Williams",
 		dateOfBirth: "2020-11-09",
+		medication: "Cetirizine once daily",
+		group: "Bluebirds",
 		otherCaretakers: ["Marcus Williams"],
 		status: "Pending review",
 	},
@@ -77,6 +81,8 @@ function StaffAdmittanceReviewPage() {
 									<div className="staff-request-details">
 										<p><strong>Primary caretaker:</strong> {request.primaryCaretakerFirstName} {request.primaryCaretakerLastName}</p>
 										<p><strong>Date of birth:</strong> {request.dateOfBirth}</p>
+										<p><strong>Medication:</strong> {request.medication}</p>
+										<p><strong>Group:</strong> {request.group}</p>
 										<p><strong>Other caretakers:</strong> {request.otherCaretakers.length ? request.otherCaretakers.join(", ") : "None listed"}</p>
 									</div>
 									<div className="staff-attendance-actions">

@@ -14,7 +14,9 @@ function StaffNavigationBar() {
 			<span className="administrator-account-badge">Staff account</span>
 			<button type="button" onClick={() => navigate("/staff")}>Home</button>
 			<button type="button" onClick={() => navigate("/staff/admittance-review")}>Admittance review</button>
-			<button type="button" onClick={() => navigate("/staff/attendance")}>Attendance</button>
+			<button type="button" onClick={() => navigate("/staff/remove-requests")}>Removal Review</button>
+			<button type="button" onClick={() => navigate("/staff/children")}>Children Profiles</button>
+			<button type="button" onClick={() => navigate("/staff/attendance")}>Attendance and Pickup</button>
 			<button type="button" onClick={() => setShowLogoutDialog(true)}>Logout</button>
 			{showLogoutDialog && (
 				<div className="logout-dialog-backdrop">
