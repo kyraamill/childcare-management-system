@@ -1236,7 +1236,7 @@ code {
 .staff-login-form label,
 .staff-action-form label,
 .staff-child-card label {
-  color: var(--text-h);
+  color: #000;
   font-weight: 700;
 }
 
@@ -1411,7 +1411,7 @@ code {
 
 .staff-form-field span {
   display: block;
-  color: var(--text-h);
+  color: #000;
   font-size: 0.8rem;
   font-weight: 600;
 }
