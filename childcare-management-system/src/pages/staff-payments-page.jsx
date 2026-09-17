@@ -72,6 +72,12 @@ function StaffPaymentsPage() {
 		.filter((payment) => payment.status === "Pending" || payment.status === "Overdue")
 		.reduce((total, payment) => total + Number(payment.amount), 0);
 	const balanceDue = Math.max(selectedChild.monthlyDue - totalPaid, 0) + pendingDue;
+	const currentDate = new Date();
+	const dueDate = new Intl.DateTimeFormat("en-US", {
+		month: "long",
+		day: "numeric",
+		year: "numeric",
+	}).format(new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 0));
 
 	function handleChildChange(childId) {
 		setSelectedChildId(childId);
@@ -197,6 +203,7 @@ function StaffPaymentsPage() {
 						<div><span>Child</span><strong>{selectedChild.name}</strong></div>
 						<div><span>Paid total</span><strong>${totalPaid.toFixed(2)}</strong></div>
 						<div><span>Balance due</span><strong>${balanceDue.toFixed(2)}</strong></div>
+						<div><span>Due date</span><strong>{dueDate}</strong></div>
 						<div><span>Records</span><strong>{childPayments.length}</strong></div>
 					</div>
 
