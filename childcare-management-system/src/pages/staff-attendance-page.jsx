@@ -16,7 +16,12 @@ function StaffAttendancePage() {
 	const [historyDate, setHistoryDate] = useState("");
 	const [historyChild, setHistoryChild] = useState("");
 	const [selectedChildId, setSelectedChildId] = useState("");
+	const [childSearch, setChildSearch] = useState("");
+	const [isChildPickerOpen, setIsChildPickerOpen] = useState(false);
 	const selectedChild = children.find((child) => child.id === Number(selectedChildId));
+	const filteredChildren = children.filter((child) => (
+		child.name.toLowerCase().includes(childSearch.trim().toLowerCase())
+	));
 
 	function handleAttendance(childId, action, caretaker, date, time) {
 		const child = children.find((currentChild) => currentChild.id === childId);
@@ -82,10 +87,49 @@ function StaffAttendancePage() {
 							<div className="staff-action-form" style={{ marginTop: "0" }}>
 								<label className="staff-form-field">
 									<span>Choose a child to verify</span>
-									<select value={selectedChildId} onChange={(event) => setSelectedChildId(event.target.value)}>
-										<option value="">Select child</option>
-										{children.map((child) => <option key={child.id} value={child.id}>{child.name}</option>)}
-									</select>
+									<div className="child-picker">
+										<button
+											className="child-picker-trigger"
+											type="button"
+											aria-haspopup="listbox"
+											aria-expanded={isChildPickerOpen}
+											onClick={() => setIsChildPickerOpen((isOpen) => !isOpen)}
+										>
+											{selectedChild ? selectedChild.name : "Select child"}
+											<span aria-hidden="true">{isChildPickerOpen ? "^" : "v"}</span>
+										</button>
+										{isChildPickerOpen && (
+											<div className="child-picker-menu">
+												<input
+													className="child-picker-search"
+													id="attendance-child-search"
+													type="search"
+													value={childSearch}
+													onChange={(event) => setChildSearch(event.target.value)}
+													placeholder="Search by child name"
+													autoFocus
+												/>
+												<div role="listbox" aria-label="Children to verify">
+													{filteredChildren.length > 0 ? filteredChildren.map((child) => (
+														<button
+															className={`child-picker-option ${child.id === Number(selectedChildId) ? "selected" : ""}`}
+															key={child.id}
+															type="button"
+															role="option"
+															aria-selected={child.id === Number(selectedChildId)}
+															onClick={() => {
+																setSelectedChildId(String(child.id));
+																setChildSearch("");
+																setIsChildPickerOpen(false);
+															}}
+														>
+															{child.name}
+														</button>
+													)) : <p className="child-picker-empty">No children found.</p>}
+												</div>
+											</div>
+										)}
+									</div>
 								</label>
 							</div>
 							{selectedChild ? (
