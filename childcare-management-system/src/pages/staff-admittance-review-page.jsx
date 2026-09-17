@@ -1,5 +1,6 @@
 import { useState } from "react";
 import StaffNavigationBar from "../components/StaffNavigationBar";
+import StaffBackButton from "../components/StaffBackButton";
 
 const initialAdmissionRequests = [
 	{
@@ -52,6 +53,7 @@ function StaffAdmittanceReviewPage() {
 		<main className="staff-page">
 			<StaffNavigationBar />
 			<header className="staff-header">
+				<StaffBackButton />
 				<p className="eyebrow">Smart Children</p>
 				<h1 className="admin-main-text"><span className="staff-review-icon staff-review-icon--admit" aria-hidden="true">+</span>Admittance review</h1>
 				<p>Review caretaker requests and make a final accept or deny decision for each child.</p>

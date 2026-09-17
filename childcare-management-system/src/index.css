@@ -1286,6 +1286,15 @@ code {
   margin-left: auto;
 }
 
+.staff-header {
+  text-align: left;
+}
+
+.staff-header .back-button {
+  display: block;
+  margin: 0 0 44px;
+}
+
 .staff-header h1 {
   margin: 8px 0;
 }

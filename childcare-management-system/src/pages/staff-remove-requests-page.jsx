@@ -1,5 +1,6 @@
 import { useState } from "react";
 import StaffNavigationBar from "../components/StaffNavigationBar";
+import StaffBackButton from "../components/StaffBackButton";
 
 const initialRemovalRequests = [
 	{
@@ -52,6 +53,7 @@ function StaffRemoveRequestsPage() {
 		<main className="staff-page">
 			<StaffNavigationBar />
 			<header className="staff-header">
+				<StaffBackButton />
 				<p className="eyebrow">Smart Children</p>
 				<h1 className="admin-main-text"><span className="staff-review-icon staff-review-icon--remove" aria-hidden="true">-</span>Child removal review</h1>
 				<p>Review requests to remove a child and decide whether to approve or deny each one.</p>

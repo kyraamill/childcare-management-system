@@ -1,5 +1,6 @@
 import { useState } from "react";
 import StaffNavigationBar from "../components/StaffNavigationBar";
+import StaffBackButton from "../components/StaffBackButton";
 import { loadStaffRoster, saveStaffRoster } from "../data/staff-roster";
 
 function StaffRemovePage() {
@@ -22,7 +23,7 @@ function StaffRemovePage() {
 	return (
 		<main className="staff-page">
 			<StaffNavigationBar />
-			<header className="staff-header"><p className="eyebrow">Roster</p><h1 className="admin-main-text">Remove a child</h1><p>Remove a child from today's roster.</p></header>
+			<header className="staff-header"><StaffBackButton /><p className="eyebrow">Roster</p><h1 className="admin-main-text">Remove a child</h1><p>Remove a child from today's roster.</p></header>
 			<section className="staff-task-panel">
 				<form className="staff-action-form" onSubmit={handleSubmit}>
 					<label htmlFor="remove-child">Child</label>

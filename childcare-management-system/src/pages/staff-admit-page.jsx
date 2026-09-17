@@ -1,5 +1,6 @@
 import { useState } from "react";
 import StaffNavigationBar from "../components/StaffNavigationBar";
+import StaffBackButton from "../components/StaffBackButton";
 import { loadStaffRoster, saveStaffRoster } from "../data/staff-roster";
 
 function StaffAdmitPage() {
@@ -20,7 +21,7 @@ function StaffAdmitPage() {
 	return (
 		<main className="staff-page">
 			<StaffNavigationBar />
-			<header className="staff-header"><p className="eyebrow">Roster</p><h1 className="admin-main-text">Admit a child</h1><p>Add a child to today's present roster.</p></header>
+			<header className="staff-header"><StaffBackButton /><p className="eyebrow">Roster</p><h1 className="admin-main-text">Admit a child</h1><p>Add a child to today's present roster.</p></header>
 			<section className="staff-task-panel">
 				<form className="staff-action-form" onSubmit={handleSubmit}>
 					<label htmlFor="child-name">Child name</label>

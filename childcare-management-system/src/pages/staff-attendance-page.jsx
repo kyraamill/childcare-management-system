@@ -1,5 +1,6 @@
 import { useState } from "react";
 import StaffNavigationBar from "../components/StaffNavigationBar";
+import StaffBackButton from "../components/StaffBackButton";
 import { loadStaffRoster, saveStaffRoster } from "../data/staff-roster";
 
 const attendanceRecords = [
@@ -50,6 +51,7 @@ function StaffAttendancePage() {
 		<main className="staff-page">
 			<StaffNavigationBar />
 			<header className="staff-header">
+				<StaffBackButton />
 				<p className="eyebrow">Smart Children</p>
 				<h1 className="admin-main-text">Attendance</h1>
 				<p>Review daily attendance, verify check-ins, and look up prior records.</p>

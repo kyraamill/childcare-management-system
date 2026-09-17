@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import StaffNavigationBar from "../components/StaffNavigationBar";
+import StaffBackButton from "../components/StaffBackButton";
 
 const initialPaymentRecords = [
 	{
@@ -131,6 +132,7 @@ function StaffPaymentsPage() {
 		<main className="staff-page">
 			<StaffNavigationBar />
 			<header className="staff-header">
+				<StaffBackButton />
 				<p className="eyebrow">Smart Children</p>
 				<h1 className="admin-main-text">Payments</h1>
 				<p>View, add, and update payment records for each child.</p>
