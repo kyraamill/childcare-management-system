@@ -45,7 +45,7 @@ export const Login = () => {
 
         const normalizedUsername = username.trim();
         const isAdmin = normalizedUsername === "Admin" && password === "Admin1234";
-        const isStaff = (normalizedUsername === "Staff" || normalizedUsername === "JohnD") && password === "Staff1234";
+        const isStaff = (normalizedUsername === "Staff" || normalizedUsername === "JohnD03") && password === "Staff1234";
 
         if (!isAdmin && !isStaff) {
             nextErrors.credentials = "Use valid administrator or staff credentials to continue.";
@@ -61,7 +61,7 @@ export const Login = () => {
         setVerificationCode(nextVerificationCode);
         setEnteredCode("");
         setVerificationDestination(isStaff ? "/staff" : "/administrator");
-        setVerificationDisplayName(normalizedUsername === "JohnD" ? "John Doe" : "Staff account");
+        setVerificationDisplayName(normalizedUsername === "JohnD03" ? "John Doe" : "Staff account");
     }
 
     function handleVerificationClose() {
