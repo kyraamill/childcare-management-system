@@ -1622,6 +1622,10 @@ code {
   box-shadow: 0 4px 10px rgba(8, 6, 13, 0.06);
 }
 
+.staff-attendance-card {
+  grid-template-columns: 1fr;
+}
+
 .staff-child-card h3 {
   margin: 0 0 8px;
   color: #000;
@@ -1659,8 +1663,13 @@ code {
   gap: 8px;
 }
 
+.staff-attendance-card .staff-attendance-actions {
+  width: 100%;
+}
+
 .staff-attendance-actions .approve-button,
 .staff-attendance-actions .deny-button {
+  flex: 1 1 0;
   min-height: 40px;
   padding: 9px 12px;
   white-space: nowrap;

@@ -1,7 +1,6 @@
 import { useState } from "react";
 import StaffNavigationBar from "../components/StaffNavigationBar";
 import StaffBackButton from "../components/StaffBackButton";
-import { formatChildGroup } from "../data/child-groups";
 
 const initialAdmissionRequests = [
 	{

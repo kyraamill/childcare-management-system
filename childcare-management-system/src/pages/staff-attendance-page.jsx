@@ -137,7 +137,7 @@ function StaffAttendancePage() {
 							</div>
 							{selectedChild ? (
 							<div className="staff-child-list">
-								<article className="staff-child-card" key={selectedChild.id}>
+								<article className="staff-child-card staff-attendance-card" key={selectedChild.id}>
 										<div>
 											<h3>{selectedChild.name}</h3>
 											<span className={`staff-child-status ${selectedChild.status === "Present" ? "present" : ""}`}>{selectedChild.status}</span>
