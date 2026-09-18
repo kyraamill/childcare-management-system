@@ -2,7 +2,6 @@ import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import StaffNavigationBar from "../components/StaffNavigationBar";
 import StaffBackButton from "../components/StaffBackButton";
-import { formatChildGroup } from "../data/child-groups";
 
 const initialPaymentRecords = [
 	{
@@ -63,7 +62,7 @@ function StaffPaymentsPage() {
 	const selectedChild = children.find((child) => child.id === Number(selectedChildId));
 	const filteredChildren = children.filter((child) => {
 		const searchValue = childSearch.trim().toLowerCase();
-		return !searchValue || `${child.name} ${child.group}`.toLowerCase().includes(searchValue);
+		return !searchValue || child.name.toLowerCase().includes(searchValue);
 	});
 	const childPayments = paymentRecords.filter((payment) => payment.childId === Number(selectedChildId));
 	const totalPaid = childPayments
@@ -167,7 +166,7 @@ function StaffPaymentsPage() {
 								aria-expanded={isChildPickerOpen}
 								onClick={() => setIsChildPickerOpen((isOpen) => !isOpen)}
 							>
-									{selectedChild.name} ({formatChildGroup(selectedChild)})
+									{selectedChild.name}
 								<span aria-hidden="true">{isChildPickerOpen ? "^" : "v"}</span>
 							</button>
 							{isChildPickerOpen && (
@@ -178,7 +177,7 @@ function StaffPaymentsPage() {
 										type="search"
 										value={childSearch}
 										onChange={(event) => setChildSearch(event.target.value)}
-										placeholder="Search by child or group"
+										placeholder="Search by child name"
 										autoFocus
 									/>
 									<div role="listbox" aria-label="Children">
@@ -191,7 +190,7 @@ function StaffPaymentsPage() {
 												aria-selected={child.id === Number(selectedChildId)}
 												onClick={() => handleChildChange(child.id)}
 											>
-															{child.name} ({formatChildGroup(child)})
+															{child.name}
 											</button>
 										)) : <p className="child-picker-empty">No children found.</p>}
 									</div>
