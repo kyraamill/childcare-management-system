@@ -35,17 +35,20 @@ export const Login = () => {
             return;
         }
 
-        if (username.trim().length < 4) {
+        const normalizedUsername = username.trim();
+
+        if (normalizedUsername.length < 4) {
             nextErrors.username = "Username must be at least 4 characters.";
+        } else if (!/\d{2}$/.test(normalizedUsername)) {
+            nextErrors.username = "Username is incorrect format, 2 digits are required at the end.";
         }
 
         if (password.length < 6) {
             nextErrors.password = "Password must be at least 6 characters.";
         }
 
-        const normalizedUsername = username.trim();
         const isAdmin = normalizedUsername === "Admin" && password === "Admin1234";
-        const isStaff = (normalizedUsername === "Staff" || normalizedUsername === "JohnD03") && password === "Staff1234";
+        const isStaff = (normalizedUsername === "Staff12" || normalizedUsername === "JohnD03") && password === "Staff1234";
 
         if (!isAdmin && !isStaff) {
             nextErrors.credentials = "Use valid administrator or staff credentials to continue.";

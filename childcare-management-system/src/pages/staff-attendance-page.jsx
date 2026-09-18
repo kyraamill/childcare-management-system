@@ -2,12 +2,13 @@ import { useState } from "react";
 import StaffNavigationBar from "../components/StaffNavigationBar";
 import StaffBackButton from "../components/StaffBackButton";
 import { loadStaffRoster, saveStaffRoster } from "../data/staff-roster";
+import { formatChildGroup } from "../data/child-groups";
 
 const attendanceRecords = [
-	{ date: "2026-09-15", time: "08:15", child: "Avery Johnson", group: "Sunflowers", action: "Dropped off", caretaker: "Maria Johnson" },
-	{ date: "2026-09-15", time: "17:40", child: "Jordan Williams", group: "Bluebirds", action: "Picked up", caretaker: "Tanya Williams" },
-	{ date: "2026-09-14", time: "08:30", child: "Avery Johnson", group: "Sunflowers", action: "Dropped off", caretaker: "David Johnson" },
-	{ date: "2026-09-14", time: "16:55", child: "Sofia Martinez", group: "Sunflowers", action: "Picked up", caretaker: "Luis Martinez" },
+	{ date: "2026-09-15", time: "08:15", child: "Avery Johnson", dateOfBirth: "2019-03-14", group: "Bluebirds", action: "Dropped off", caretaker: "Maria Johnson" },
+	{ date: "2026-09-15", time: "17:40", child: "Jordan Williams", dateOfBirth: "2018-08-02", group: "Bluebirds", action: "Picked up", caretaker: "Tanya Williams" },
+	{ date: "2026-09-14", time: "08:30", child: "Avery Johnson", dateOfBirth: "2019-03-14", group: "Bluebirds", action: "Dropped off", caretaker: "David Johnson" },
+	{ date: "2026-09-14", time: "16:55", child: "Sofia Martinez", dateOfBirth: "2021-11-25", group: "Sunflowers", action: "Picked up", caretaker: "Luis Martinez" },
 ];
 
 function StaffAttendancePage() {
@@ -141,7 +142,7 @@ function StaffAttendancePage() {
 											<h3>{selectedChild.name}</h3>
 											<span className={`staff-child-status ${selectedChild.status === "Present" ? "present" : ""}`}>{selectedChild.status}</span>
 										</div>
-										{selectedChild.group && <p><strong>Group:</strong> {selectedChild.group}</p>}
+										{selectedChild.group && <p><strong>Group:</strong> {formatChildGroup(selectedChild)}</p>}
 										<label>Authorized caretaker
 											<select defaultValue="">
 												<option value="">Select caretaker</option>
@@ -183,7 +184,7 @@ function StaffAttendancePage() {
 								{filteredRecords.length > 0 ? filteredRecords.map((record) => (
 									<article className="staff-child-card" key={`${record.date}-${record.time}-${record.child}`}>
 										<div><h3>{record.child}</h3><span className={`staff-child-status ${record.action === "Dropped off" ? "present" : ""}`}>{record.action}</span></div>
-										<div className="staff-request-details"><p><strong>Date:</strong> {record.date}</p><p><strong>Time:</strong> {record.time}</p><p><strong>Group:</strong> {record.group}</p><p><strong>Caretaker:</strong> {record.caretaker}</p></div>
+										<div className="staff-request-details"><p><strong>Date:</strong> {record.date}</p><p><strong>Time:</strong> {record.time}</p><p><strong>Group:</strong> {formatChildGroup(record)}</p><p><strong>Caretaker:</strong> {record.caretaker}</p></div>
 									</article>
 								)) : <p className="empty-queue">No attendance records match your selected date or child.</p>}
 							</div>

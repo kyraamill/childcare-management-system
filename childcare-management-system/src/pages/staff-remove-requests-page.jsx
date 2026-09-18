@@ -1,6 +1,7 @@
 import { useState } from "react";
 import StaffNavigationBar from "../components/StaffNavigationBar";
 import StaffBackButton from "../components/StaffBackButton";
+import { formatChildGroup } from "../data/child-groups";
 
 const initialRemovalRequests = [
 	{
@@ -11,7 +12,7 @@ const initialRemovalRequests = [
 		primaryCaretakerLastName: "Garcia",
 		dateOfBirth: "2019-06-12",
 		medication: "None",
-		group: "Sunflowers",
+		group: "Bluebirds",
 		otherCaretakers: ["Carlos Garcia", "Marta Garcia"],
 		status: "Pending review",
 	},
@@ -84,7 +85,7 @@ function StaffRemoveRequestsPage() {
 										<p><strong>Primary caretaker:</strong> {request.primaryCaretakerFirstName} {request.primaryCaretakerLastName}</p>
 										<p><strong>Date of birth:</strong> {request.dateOfBirth}</p>
 										<p><strong>Medication:</strong> {request.medication}</p>
-										<p><strong>Group:</strong> {request.group}</p>
+										<p><strong>Group:</strong> {formatChildGroup(request)}</p>
 										<p><strong>Other caretakers:</strong> {request.otherCaretakers.length ? request.otherCaretakers.join(", ") : "None listed"}</p>
 									</div>
 									<div className="staff-attendance-actions">

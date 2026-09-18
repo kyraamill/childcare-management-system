@@ -1,6 +1,7 @@
 import { useState } from "react";
 import StaffNavigationBar from "../components/StaffNavigationBar";
 import StaffBackButton from "../components/StaffBackButton";
+import { formatChildGroup } from "../data/child-groups";
 
 const initialAdmissionRequests = [
 	{
@@ -11,7 +12,7 @@ const initialAdmissionRequests = [
 		primaryCaretakerLastName: "Johnson",
 		dateOfBirth: "2021-04-15",
 		medication: "None",
-		group: "Sunflowers",
+		group: "Bluebirds",
 		otherCaretakers: ["David Johnson", "Sofia Johnson"],
 		status: "Pending review",
 	},
@@ -84,7 +85,7 @@ function StaffAdmittanceReviewPage() {
 										<p><strong>Primary caretaker:</strong> {request.primaryCaretakerFirstName} {request.primaryCaretakerLastName}</p>
 										<p><strong>Date of birth:</strong> {request.dateOfBirth}</p>
 										<p><strong>Medication:</strong> {request.medication}</p>
-										<p><strong>Group:</strong> {request.group}</p>
+										<p><strong>Group:</strong> {formatChildGroup(request)}</p>
 										<p><strong>Other caretakers:</strong> {request.otherCaretakers.length ? request.otherCaretakers.join(", ") : "None listed"}</p>
 									</div>
 									<div className="staff-attendance-actions">

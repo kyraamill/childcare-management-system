@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import StaffNavigationBar from "../components/StaffNavigationBar";
 import StaffBackButton from "../components/StaffBackButton";
+import { formatChildGroup } from "../data/child-groups";
 
 const initialPaymentRecords = [
 	{
@@ -34,9 +35,9 @@ const initialPaymentRecords = [
 ];
 
 const children = [
-	{ id: 1, name: "Avery Johnson", group: "Sunflowers", monthlyDue: 850 },
-	{ id: 2, name: "Jordan Williams", group: "Bluebirds", monthlyDue: 850 },
-	{ id: 3, name: "Sofia Martinez", group: "Sunflowers", monthlyDue: 850 },
+	{ id: 1, name: "Avery Johnson", dateOfBirth: "2019-03-14", group: "Bluebirds", monthlyDue: 850 },
+	{ id: 2, name: "Jordan Williams", dateOfBirth: "2018-08-02", group: "Bluebirds", monthlyDue: 850 },
+	{ id: 3, name: "Sofia Martinez", dateOfBirth: "2021-11-25", group: "Sunflowers", monthlyDue: 850 },
 ];
 
 const emptyForm = {
@@ -166,7 +167,7 @@ function StaffPaymentsPage() {
 								aria-expanded={isChildPickerOpen}
 								onClick={() => setIsChildPickerOpen((isOpen) => !isOpen)}
 							>
-								{selectedChild.name} ({selectedChild.group})
+									{selectedChild.name} ({formatChildGroup(selectedChild)})
 								<span aria-hidden="true">{isChildPickerOpen ? "^" : "v"}</span>
 							</button>
 							{isChildPickerOpen && (
@@ -190,7 +191,7 @@ function StaffPaymentsPage() {
 												aria-selected={child.id === Number(selectedChildId)}
 												onClick={() => handleChildChange(child.id)}
 											>
-												{child.name} ({child.group})
+															{child.name} ({formatChildGroup(child)})
 											</button>
 										)) : <p className="child-picker-empty">No children found.</p>}
 									</div>

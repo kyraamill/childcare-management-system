@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import StaffNavigationBar from "./StaffNavigationBar";
+import { formatChildGroup } from "../data/child-groups";
 
 const childRecords = [
 	{
@@ -9,7 +10,7 @@ const childRecords = [
 		lastName: "Johnson",
 		dateOfBirth: "2019-03-14",
 		medication: "None",
-		group: "Sunflowers",
+		group: "Bluebirds",
 		primaryCaretakerFirstName: "Maria",
 		primaryCaretakerLastName: "Johnson",
 		otherCaretakers: ["David Johnson", "Rachel Lee"],
@@ -31,7 +32,7 @@ const childRecords = [
 		id: "child-003",
 		firstName: "Sofia",
 		lastName: "Martinez",
-		dateOfBirth: "2020-11-25",
+		dateOfBirth: "2021-11-25",
 		medication: "None",
 		group: "Sunflowers",
 		primaryCaretakerFirstName: "Luis",
@@ -128,7 +129,7 @@ function StaffChildSearch() {
 								<div><dt>Last name</dt><dd>{selectedChild.lastName}</dd></div>
 								<div><dt>Date of birth</dt><dd>{selectedChild.dateOfBirth}</dd></div>
 								<div><dt>Medication</dt><dd>{selectedChild.medication}</dd></div>
-								<div><dt>Group</dt><dd>{selectedChild.group}</dd></div>
+								<div><dt>Group</dt><dd>{formatChildGroup(selectedChild)}</dd></div>
 								<div><dt>Primary caretaker first name</dt><dd>{selectedChild.primaryCaretakerFirstName}</dd></div>
 								<div><dt>Primary caretaker last name</dt><dd>{selectedChild.primaryCaretakerLastName}</dd></div>
 								<div><dt>Other caretakers</dt><dd>{selectedChild.otherCaretakers.length > 0 ? selectedChild.otherCaretakers.join(", ") : "None listed"}</dd></div>
