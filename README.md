@@ -16,3 +16,7 @@ Username: Admin12 | Password: Admin1234
 Username: Staff12 | Password: Staff1234
 
 Username: JohnD03 | Password: Staff1234
+
+**Caretaker Logins**
+
+Username: Caretaker12 | Password: Caretaker1234
