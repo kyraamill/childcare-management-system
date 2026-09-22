@@ -6,6 +6,7 @@ const initialRequests = [
 		id: 1,
 		firstName: "Avery",
 		lastName: "Johnson",
+        username: "ajohnson24",
         accountType: "caretaker",
 		email: "avery.johnson@example.com",
 		address: "1428 Maple Street, Springfield, IL 62704",
@@ -15,6 +16,7 @@ const initialRequests = [
 		id: 2,
 		firstName: "Jordan",
 		lastName: "Williams",
+        username: "jwilliams19",
         accountType: "staff",
 		email: "jordan.williams@example.com",
 		address: "86 Oak Avenue, Springfield, IL 62703",
@@ -24,6 +26,7 @@ const initialRequests = [
 		id: 3,
 		firstName: "Morgan",
 		lastName: "Lee",
+        username: "mlee90",
         accountType: "caretaker",
 		email: "morgan.lee@example.com",
 		address: "510 Cedar Lane, Springfield, IL 62702",
@@ -103,6 +106,7 @@ function AddRequestPage() {
 							<p className="eyebrow">Selected request</p>
 							<h2>{selectedRequest.firstName} {selectedRequest.lastName}</h2>
 							<dl className="request-details">
+								<div><dt>Username</dt><dd>@{selectedRequest.username}</dd></div>
 								<div><dt>Email address</dt><dd>{selectedRequest.email}</dd></div>
 								<div><dt>Home address</dt><dd>{selectedRequest.address}</dd></div>
 								<div><dt>Phone number</dt><dd>{selectedRequest.phone}</dd></div>
