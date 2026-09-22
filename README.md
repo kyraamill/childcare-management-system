@@ -19,4 +19,4 @@ Username: JohnD03 | Password: Staff1234
 
 **Caretaker Logins**
 
-Username: Caretaker12 | Password: Caretaker1234
+Username: JaneD03 | Password: Care1234
