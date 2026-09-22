@@ -47,7 +47,7 @@ export const Login = () => {
             nextErrors.password = "Password must be at least 6 characters.";
         }
 
-        const isAdmin = normalizedUsername === "Admin" && password === "Admin1234";
+        const isAdmin = normalizedUsername === "Admin12" && password === "Admin1234";
         const isStaff = (normalizedUsername === "Staff12" || normalizedUsername === "JohnD03") && password === "Staff1234";
 
         if (!isAdmin && !isStaff) {
