@@ -31,6 +31,9 @@ export const Login = () => {
             if (verificationDestination === "/staff") {
                 sessionStorage.setItem("staffDisplayName", verificationDisplayName);
             }
+            if (verificationDestination === "/caretaker") {
+                sessionStorage.setItem("caretakerDisplayName", verificationDisplayName);
+            }
             navigate(verificationDestination);
             return;
         }
@@ -49,8 +52,9 @@ export const Login = () => {
 
         const isAdmin = normalizedUsername === "Admin12" && password === "Admin1234";
         const isStaff = (normalizedUsername === "Staff12" || normalizedUsername === "JohnD03") && password === "Staff1234";
+        const isCaretaker = normalizedUsername === "JaneD03" && password === "Care1234";
 
-        if (!isAdmin && !isStaff) {
+        if (!isAdmin && !isStaff && !isCaretaker) {
             nextErrors.credentials = "Use valid administrator or staff credentials to continue.";
         }
 
@@ -63,8 +67,8 @@ export const Login = () => {
         const nextVerificationCode = String(Math.floor(100000 + Math.random() * 900000));
         setVerificationCode(nextVerificationCode);
         setEnteredCode("");
-        setVerificationDestination(isStaff ? "/staff" : "/administrator");
-        setVerificationDisplayName(normalizedUsername === "JohnD03" ? "John Doe" : "Staff account");
+        setVerificationDestination(isStaff ? "/staff" : isCaretaker ? "/caretaker" : "/administrator");
+        setVerificationDisplayName(normalizedUsername === "JohnD03" ? "John Doe" : normalizedUsername === "JaneD03" ? "Jane Doe" : "Staff account");
     }
 
     function handleVerificationClose() {

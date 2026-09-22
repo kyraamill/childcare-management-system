@@ -1299,6 +1299,71 @@ code {
   margin: 8px 0;
 }
 
+.caretaker-workspace {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  width: min(100%, 1040px);
+  margin: 36px auto 0;
+  text-align: left;
+}
+
+.caretaker-child-panel {
+  min-height: 180px;
+  padding: 28px;
+  border: 1px solid var(--border);
+  border-top: 5px solid var(--turquoise);
+  border-radius: 8px;
+  background: var(--bg);
+  box-shadow: var(--shadow);
+}
+
+.caretaker-child-panel h2 {
+  margin: 0 0 18px;
+  color: #000;
+}
+
+.caretaker-details,
+.caretaker-payment-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.caretaker-details div,
+.caretaker-payment-summary div {
+  display: grid;
+  gap: 4px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: #fcfcfa;
+}
+
+.caretaker-details span,
+.caretaker-payment-summary span {
+  color: #000;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.caretaker-details strong,
+.caretaker-payment-summary strong {
+  color: #000;
+}
+
+.caretaker-contact-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding-left: 20px;
+  color: #000;
+}
+
+.caretaker-payment-panel {
+  grid-column: 1 / -1;
+}
+
 .staff-menu {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1747,6 +1812,16 @@ code {
 
   .staff-workspace {
     grid-template-columns: 1fr;
+  }
+
+  .caretaker-workspace,
+  .caretaker-details,
+  .caretaker-payment-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .caretaker-payment-panel {
+    grid-column: auto;
   }
 
   .staff-attendance-panel {
