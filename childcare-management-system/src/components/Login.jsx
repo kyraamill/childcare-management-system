@@ -68,7 +68,7 @@ export const Login = () => {
         setVerificationCode(nextVerificationCode);
         setEnteredCode("");
         setVerificationDestination(isStaff ? "/staff" : isCaretaker ? "/caretaker" : "/administrator");
-        setVerificationDisplayName(normalizedUsername === "JohnD03" ? "John Doe" : normalizedUsername === "JaneD03" ? "Jane Doe" : "Staff account");
+        setVerificationDisplayName(normalizedUsername === "JohnD03" ? "John Doe" : normalizedUsername === "JaneD03" ? "Jane Doe" : "Firstname Lastname");
     }
 
     function handleVerificationClose() {

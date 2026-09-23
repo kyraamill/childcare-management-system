@@ -5,7 +5,7 @@ import searchIcon from "../assets/Magnifying_glass_icon.svg.webp";
 function StaffNavigationBar() {
 	const navigate = useNavigate();
 	const [showLogoutDialog, setShowLogoutDialog] = useState(false);
-	const [staffDisplayName] = useState(() => sessionStorage.getItem("staffDisplayName") || "Staff account");
+	const [staffDisplayName] = useState(() => sessionStorage.getItem("staffDisplayName"));
 
 	function handleLogout() {
 		sessionStorage.removeItem("staffDisplayName");
