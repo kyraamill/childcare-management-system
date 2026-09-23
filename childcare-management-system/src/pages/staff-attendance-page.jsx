@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import StaffNavigationBar from "../components/StaffNavigationBar";
 import StaffBackButton from "../components/StaffBackButton";
 import { loadStaffRoster, saveStaffRoster } from "../data/staff-roster";
@@ -12,11 +13,13 @@ const attendanceRecords = [
 ];
 
 function StaffAttendancePage() {
+	const [searchParams] = useSearchParams();
+	const requestedChildName = searchParams.get("child") || "";
 	const [children, setChildren] = useState(loadStaffRoster);
 	const [message, setMessage] = useState("");
-	const [activeView, setActiveView] = useState("today");
+	const [activeView, setActiveView] = useState(requestedChildName ? "history" : "today");
 	const [historyDate, setHistoryDate] = useState("");
-	const [historyChild, setHistoryChild] = useState("");
+	const [historyChild, setHistoryChild] = useState(requestedChildName);
 	const [selectedChildId, setSelectedChildId] = useState("");
 	const [childSearch, setChildSearch] = useState("");
 	const [isChildPickerOpen, setIsChildPickerOpen] = useState(false);

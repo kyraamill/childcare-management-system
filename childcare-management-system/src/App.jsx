@@ -12,6 +12,8 @@ import StaffAttendancePage from "./pages/staff-attendance-page";
 import StaffPaymentsPage from "./pages/staff-payments-page";
 import StaffChildSearch from "./components/StaffChildSearch";
 import CaretakerPage from "./pages/caretaker-page";
+import ChildProfilesPage from "./pages/child-profiles-page";
+import ChildRequestsPage from "./pages/child-requests-page";
 
 //uses Router to navigate between pages
 //after making a new page, add the route here for it to be recognized
@@ -31,6 +33,8 @@ function App() {
         <Route path="/staff/payments" element={<StaffPaymentsPage />} />
         <Route path="/staff/children" element={<StaffChildSearch />} />
         <Route path="/caretaker" element={<CaretakerPage />} />
+        <Route path="/caretaker/children-profiles" element={<ChildProfilesPage />} />
+        <Route path="/caretaker/child-requests" element={<ChildRequestsPage />} />
       </Routes>
     </BrowserRouter>
   );
