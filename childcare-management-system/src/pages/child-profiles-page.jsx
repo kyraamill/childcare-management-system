@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import CaretakerNavigationBar from "../components/CaretakerNavigationBar";
 
 const childProfiles = [
@@ -38,8 +38,54 @@ const childProfiles = [
 	},
 ];
 
+const caretakerDirectory = {
+	"David Johnson": {
+		firstName: "David",
+		lastName: "Johnson",
+		email: "david.johnson@example.com",
+		phone: "(217) 555-0127",
+		mailingAddress: "631 Oak Street, Springfield, IL 62703",
+	},
+	"Rachel Lee": {
+		firstName: "Rachel",
+		lastName: "Lee",
+		email: "rachel.lee@example.com",
+		phone: "(217) 555-0138",
+		mailingAddress: "904 Cedar Avenue, Springfield, IL 62704",
+	},
+	"Jane Doe": {
+		firstName: "Jane",
+		lastName: "Doe",
+		email: "jane.doe@example.com",
+		phone: "(217) 555-0109",
+		mailingAddress: "1428 Maple Street, Springfield, IL 62704",
+	},
+	"Marcus Williams": {
+		firstName: "Marcus",
+		lastName: "Williams",
+		email: "marcus.williams@example.com",
+		phone: "(217) 555-0188",
+		mailingAddress: "815 Oak Avenue, Springfield, IL 62703",
+	},
+	"Ana Martinez": {
+		firstName: "Ana",
+		lastName: "Martinez",
+		email: "ana.martinez@example.com",
+		phone: "(217) 555-0152",
+		mailingAddress: "2309 Pine Road, Springfield, IL 62704",
+	},
+	"Carmen Ruiz": {
+		firstName: "Carmen",
+		lastName: "Ruiz",
+		email: "carmen.ruiz@example.com",
+		phone: "(217) 555-0171",
+		mailingAddress: "417 Willow Lane, Springfield, IL 62702",
+	},
+};
+
 function ChildProfilesPage() {
 	const navigate = useNavigate();
+	const [searchParams] = useSearchParams();
 	const [profiles, setProfiles] = useState(childProfiles);
 	const [searchTerm, setSearchTerm] = useState("");
 	const [selectedChild, setSelectedChild] = useState(null);
@@ -48,6 +94,7 @@ function ChildProfilesPage() {
 	const [pendingCaretakerChange, setPendingCaretakerChange] = useState(null);
 	const [removalReason, setRemovalReason] = useState("");
 	const [removalRequestStep, setRemovalRequestStep] = useState(null);
+	const [selectedCaretaker, setSelectedCaretaker] = useState(null);
 	const caretakerName = sessionStorage.getItem("caretakerDisplayName") || "Jane Doe";
 	const primaryCaretakerName = caretakerName.trim().toLowerCase();
 	const availableCaretakers = ["Maria Johnson", "David Johnson", "Rachel Lee", "Ana Martinez", "Carmen Ruiz", "Marcus Williams"];
@@ -62,6 +109,13 @@ function ChildProfilesPage() {
 		const searchableText = `${child.firstName} ${child.lastName} ${child.dateOfBirth}`.toLowerCase();
 		return searchableText.includes(normalizedSearch);
 	});
+	const requestedChildName = searchParams.get("child");
+
+	useEffect(() => {
+		if (!requestedChildName) return;
+		const requestedChild = associatedChildren.find((child) => `${child.firstName} ${child.lastName}` === requestedChildName);
+		if (requestedChild?.isPrimaryCaretaker) setSelectedChild(requestedChild);
+	}, [requestedChildName]);
 
 	function handleSearchChange(event) {
 		setSearchTerm(event.target.value);
@@ -182,7 +236,14 @@ function ChildProfilesPage() {
 								<div><dt>Medication</dt><dd>{selectedChild.medication}</dd></div>
 								<div><dt>Primary caretaker&apos;s first name</dt><dd>{selectedChild.primaryCaretakerFirstName}</dd></div>
 								<div><dt>Primary caretaker&apos;s last name</dt><dd>{selectedChild.primaryCaretakerLastName}</dd></div>
-								<div><dt>Other caretakers</dt><dd>{selectedChild.otherCaretakers.length > 0 ? selectedChild.otherCaretakers.join(", ") : "None listed"}</dd></div>
+								<div>
+									<dt>Other caretakers</dt>
+									<dd className="caretaker-link-list">
+										{selectedChild.otherCaretakers.length > 0 ? selectedChild.otherCaretakers.map((caretaker) => (
+											<button className="caretaker-profile-link" type="button" key={caretaker} onClick={() => setSelectedCaretaker(caretaker)}>{caretaker}</button>
+										)) : "None listed"}
+									</dd>
+								</div>
 							</dl>
 							<div className="child-profile-actions">
 								<button className="approve-button caretaker-payment-record" type="button">View attendance record</button>
@@ -278,6 +339,22 @@ function ChildProfilesPage() {
 								<button className="approve-button removal-request-done" type="button" onClick={() => setRemovalRequestStep(null)}>Done</button>
 							</>
 						)}
+					</section>
+				</div>
+			)}
+			{selectedCaretaker && (
+				<div className="decision-dialog-backdrop">
+					<section className="decision-dialog caretaker-details-dialog" role="dialog" aria-modal="true" aria-labelledby="caretaker-details-title">
+						<button className="decision-dialog-close" type="button" aria-label="Close caretaker details" onClick={() => setSelectedCaretaker(null)}>X</button>
+						<p className="eyebrow">Caretaker details</p>
+						<h2 id="caretaker-details-title">{selectedCaretaker}</h2>
+						<dl className="request-details">
+							<div><dt>First name</dt><dd>{caretakerDirectory[selectedCaretaker]?.firstName || selectedCaretaker.split(" ")[0]}</dd></div>
+							<div><dt>Last name</dt><dd>{caretakerDirectory[selectedCaretaker]?.lastName || selectedCaretaker.split(" ").slice(1).join(" ")}</dd></div>
+							<div><dt>Email address</dt><dd>{caretakerDirectory[selectedCaretaker]?.email || "Not available"}</dd></div>
+							<div><dt>Phone number</dt><dd>{caretakerDirectory[selectedCaretaker]?.phone || "Not available"}</dd></div>
+							<div><dt>Mailing address</dt><dd>{caretakerDirectory[selectedCaretaker]?.mailingAddress || "Not available"}</dd></div>
+						</dl>
 					</section>
 				</div>
 			)}

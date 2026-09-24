@@ -1,69 +1,75 @@
-import CaretakerNavigationBar from "../components/CaretakerNavigationBar";
 import { useNavigate } from "react-router-dom";
+import { CreateAccountMenu } from "../components/CreateAccountMenu";
+import CaretakerNavigationBar from "../components/CaretakerNavigationBar";
 
-const child = {
-	name: "Avery Johnson",
-	group: "Sunflowers",
-	dateOfBirth: "2019-03-14",
-	attendance: "Present",
-	authorizedCaretakers: ["Maria Johnson", "David Johnson"],
-	paidTotal: 850,
-	balanceDue: 45,
-	dueDate: "September 30, 2026",
-	primaryCaretaker: "Jane Doe",
-};
+const associatedChildren = [
+	{ name: "Avery Johnson", group: "Bluebirds", relationship: "Primary caretaker" },
+	{ name: "Jordan Williams", group: "Bluebirds", relationship: "Authorized caretaker" },
+	{ name: "Sofia Martinez", group: "Sunflowers", relationship: "Primary caretaker" },
+];
 
 function CaretakerPage() {
 	const navigate = useNavigate();
-	const caretakerName = sessionStorage.getItem("caretakerDisplayName") || "Jane Doe";
-	const isPrimaryCaretaker = caretakerName.trim().toLowerCase() === child.primaryCaretaker.toLowerCase();
+	const isPrimaryCaretaker = associatedChildren.some((child) => child.relationship === "Primary caretaker");
+
+	function openChildProfile(childName) {
+		navigate(`/caretaker/children-profiles?child=${encodeURIComponent(childName)}`);
+	}
 
 	return (
 		<main className="staff-page caretaker-page">
 			<CaretakerNavigationBar />
 			<header className="staff-header">
 				<p className="eyebrow">Smart Children</p>
-				<h1 className="admin-main-text">Caretaker home</h1>
-				<p>View your child&apos;s care information, attendance, and payment details.</p>
+				<h1 className="admin-main-text">Caretaker dashboard</h1>
+				<p>Manage child profiles, requests, attendance, payments, and your account.</p>
 			</header>
 
-			<section className="caretaker-workspace" aria-label="Caretaker child information">
-				<section className="caretaker-child-panel">
-					<p className="eyebrow">Child profile</p>
-					<h2>{child.name}</h2>
-					<div className="caretaker-details">
-						<div><span>Group</span><strong>{child.group}</strong></div>
-						<div><span>Date of birth</span><strong>{child.dateOfBirth}</strong></div>
-						<div><span>Attendance</span><strong>{child.attendance}</strong></div>
-					</div>
-				</section>
+			<nav className="administrator-menu caretaker-dashboard-menu" aria-label="Caretaker dashboard options">
+				<button className="administrator-menu-button" type="button" onClick={() => navigate("/caretaker/children-profiles")}>
+					<span className="caretaker-dashboard-icon caretaker-dashboard-icon--profile" aria-hidden="true" />
+					<span>Children Profiles</span>
+				</button>
+				<button className="administrator-menu-button" type="button" onClick={() => navigate("/caretaker/child-requests")}>
+					<span className="caretaker-dashboard-icon" aria-hidden="true">+</span>
+					<span>Request a Child Profile</span>
+				</button>
+				<button className="administrator-menu-button" type="button" disabled={!isPrimaryCaretaker} onClick={() => navigate("/caretaker/payments?mode=make")}>
+					<span className="caretaker-dashboard-icon" aria-hidden="true">$</span>
+					<span>Make a Payment</span>
+				</button>
+				<button className="administrator-menu-button" type="button" disabled={!isPrimaryCaretaker} onClick={() => navigate("/caretaker/payments")}>
+					<span className="caretaker-dashboard-icon" aria-hidden="true">$</span>
+					<span>View Payment Records</span>
+				</button>
+				<button className="administrator-menu-button" type="button">
+					<span className="caretaker-dashboard-icon" aria-hidden="true">A</span>
+					<span>View Attendance</span>
+				</button>
+			</nav>
 
-				<section className="caretaker-child-panel">
-					<p className="eyebrow">Authorized caretakers</p>
-					<h2>Approved pickup contacts</h2>
-					<ul className="caretaker-contact-list">
-						{child.authorizedCaretakers.map((caretaker) => <li key={caretaker}>{caretaker}</li>)}
-					</ul>
-				</section>
+			<CreateAccountMenu showCreateAccount={false} showChangePassword />
 
-				<section className="caretaker-child-panel caretaker-payment-panel">
-					<div className="staff-panel-heading">
-						<div><p className="eyebrow">Payment overview</p><h2>Current account</h2></div>
+			<section className="caretaker-associated-section" aria-labelledby="associated-children-title">
+				<div className="staff-panel-heading">
+					<div>
+						<p className="eyebrow">Your account</p>
+						<h2 id="associated-children-title">Children currently associated</h2>
 					</div>
-					<div className="caretaker-payment-summary">
-						<div><span>Paid total</span><strong>${child.paidTotal.toFixed(2)}</strong></div>
-						<div><span>Balance due</span><strong>${child.balanceDue.toFixed(2)}</strong></div>
-						<div><span>Due date</span><strong>{child.dueDate}</strong></div>
-					</div>
-					<div className="caretaker-payment-actions">
-						{isPrimaryCaretaker ? (
-							<>
-								<button className="approve-button" type="button" onClick={() => navigate("/caretaker/payments")}>View payment records</button>
-								<button className="login-button" type="button" onClick={() => navigate("/caretaker/payments?mode=make")}>Make a payment</button>
-							</>
-						) : <p className="caretaker-access-note">Primary caretaker access is required to view or make payments.</p>}
-					</div>
-				</section>
+					<span className="queue-count">{associatedChildren.length}</span>
+				</div>
+				<div className="caretaker-associated-grid">
+					{associatedChildren.map((child) => (
+						<button className={`caretaker-associated-card ${child.relationship === "Authorized caretaker" ? "caretaker-associated-card--restricted" : ""}`} type="button" key={child.name} disabled={child.relationship === "Authorized caretaker"} onClick={() => openChildProfile(child.name)}>
+							<span className="caretaker-associated-card-heading">
+								<strong>{child.name}</strong>
+								<span aria-hidden="true">{child.relationship === "Authorized caretaker" ? "Profile restricted" : "View profile"}</span>
+							</span>
+							<span><b>Group</b>{child.group}</span>
+							<span><b>Relationship</b>{child.relationship}</span>
+						</button>
+					))}
+				</div>
 			</section>
 		</main>
 	);
