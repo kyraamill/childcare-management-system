@@ -37,13 +37,9 @@ function CaretakerPage() {
 					<span className="caretaker-dashboard-icon caretaker-dashboard-icon--request" aria-hidden="true" />
 					<span>Request a Child Profile</span>
 				</button>
-				<button className="administrator-menu-button" type="button" disabled={!isPrimaryCaretaker} onClick={() => navigate("/caretaker/payments?mode=make")}>
-					<span className="caretaker-dashboard-icon" aria-hidden="true">$</span>
-					<span>Make a Payment</span>
-				</button>
 				<button className="administrator-menu-button" type="button" disabled={!isPrimaryCaretaker} onClick={() => navigate("/caretaker/payments")}>
 					<span className="caretaker-dashboard-icon" aria-hidden="true">$</span>
-					<span>View Payment Records</span>
+					<span>Payments</span>
 				</button>
 				<button className="administrator-menu-button" type="button" disabled={!isPrimaryCaretaker} onClick={() => navigate("/caretaker/attendance")}>
 					<span className="caretaker-dashboard-icon caretaker-dashboard-icon--attendance" aria-hidden="true" />
