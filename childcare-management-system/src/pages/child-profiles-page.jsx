@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import CaretakerNavigationBar from "../components/CaretakerNavigationBar";
 
 const childProfiles = [
@@ -85,6 +85,7 @@ const caretakerDirectory = {
 
 function ChildProfilesPage() {
 	const navigate = useNavigate();
+	const [searchParams] = useSearchParams();
 	const [profiles, setProfiles] = useState(childProfiles);
 	const [searchTerm, setSearchTerm] = useState("");
 	const [selectedChild, setSelectedChild] = useState(null);
@@ -108,6 +109,13 @@ function ChildProfilesPage() {
 		const searchableText = `${child.firstName} ${child.lastName} ${child.dateOfBirth}`.toLowerCase();
 		return searchableText.includes(normalizedSearch);
 	});
+	const requestedChildName = searchParams.get("child");
+
+	useEffect(() => {
+		if (!requestedChildName) return;
+		const requestedChild = associatedChildren.find((child) => `${child.firstName} ${child.lastName}` === requestedChildName);
+		if (requestedChild?.isPrimaryCaretaker) setSelectedChild(requestedChild);
+	}, [requestedChildName]);
 
 	function handleSearchChange(event) {
 		setSearchTerm(event.target.value);
