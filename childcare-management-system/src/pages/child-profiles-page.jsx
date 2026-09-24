@@ -46,6 +46,8 @@ function ChildProfilesPage() {
 	const [isEditingCaretakers, setIsEditingCaretakers] = useState(false);
 	const [caretakerToAdd, setCaretakerToAdd] = useState("");
 	const [pendingCaretakerChange, setPendingCaretakerChange] = useState(null);
+	const [removalReason, setRemovalReason] = useState("");
+	const [removalRequestStep, setRemovalRequestStep] = useState(null);
 	const caretakerName = sessionStorage.getItem("caretakerDisplayName") || "Jane Doe";
 	const primaryCaretakerName = caretakerName.trim().toLowerCase();
 	const availableCaretakers = ["Maria Johnson", "David Johnson", "Rachel Lee", "Ana Martinez", "Carmen Ruiz", "Marcus Williams"];
@@ -91,6 +93,21 @@ function ChildProfilesPage() {
 		updateCaretakers(nextCaretakers);
 		setPendingCaretakerChange(null);
 		setCaretakerToAdd("");
+	}
+
+	function openRemovalRequest() {
+		setRemovalReason("");
+		setRemovalRequestStep("reason");
+	}
+
+	function reviewRemovalRequest(event) {
+		event.preventDefault();
+		if (!removalReason.trim()) return;
+		setRemovalRequestStep("confirm");
+	}
+
+	function submitRemovalRequest() {
+		setRemovalRequestStep("submitted");
 	}
 
 	return (
@@ -171,7 +188,7 @@ function ChildProfilesPage() {
 								<button className="approve-button caretaker-payment-record" type="button">View attendance record</button>
 								<button className="approve-button caretaker-attendance-record" type="button">View payment records</button>
 								<button className="approve-button edit-caretakers-button" type="button" onClick={() => setIsEditingCaretakers(true)}>Edit caretakers</button>
-								<button className="remove-child-request-button" type="button">Remove child</button>
+								<button className="remove-child-request-button" type="button" onClick={openRemovalRequest}>Remove child</button>
 							</div>
 						</>
 					) : (
@@ -218,6 +235,47 @@ function ChildProfilesPage() {
 									</div>
 								</form>
 								<button className="cancel-button" type="button" onClick={() => setIsEditingCaretakers(false)}>Done</button>
+							</>
+						)}
+					</section>
+				</div>
+			)}
+			{removalRequestStep && selectedChild && (
+				<div className="decision-dialog-backdrop">
+					<section className="decision-dialog removal-request-dialog" role="dialog" aria-modal="true" aria-labelledby="removal-request-title">
+						<button className="decision-dialog-close" type="button" aria-label="Close child removal request" onClick={() => setRemovalRequestStep(null)}>X</button>
+						{removalRequestStep === "reason" && (
+							<>
+								<p className="eyebrow">Child profile request</p>
+								<h2 id="removal-request-title">Why should {selectedChild.firstName} {selectedChild.lastName}&apos;s profile be removed?</h2>
+								<form className="removal-request-form" onSubmit={reviewRemovalRequest}>
+									<label htmlFor="removal-reason">Reason for removal</label>
+									<textarea id="removal-reason" value={removalReason} onChange={(event) => setRemovalReason(event.target.value)} placeholder="Enter the reason for this request" required />
+									<div className="decision-dialog-actions">
+										<button className="cancel-button" type="button" onClick={() => setRemovalRequestStep(null)}>Cancel</button>
+										<button className="approve-button" type="submit">Continue</button>
+									</div>
+								</form>
+							</>
+						)}
+						{removalRequestStep === "confirm" && (
+							<>
+								<p className="eyebrow">Confirm removal request</p>
+								<h2 id="removal-request-title">Send this removal request?</h2>
+								<p>Send a request to remove <strong>{selectedChild.firstName} {selectedChild.lastName}</strong> from your child profiles?</p>
+								<div className="removal-reason-summary"><strong>Reason</strong><span>{removalReason}</span></div>
+								<div className="decision-dialog-actions">
+									<button className="cancel-button" type="button" onClick={() => setRemovalRequestStep("reason")}>Back</button>
+									<button className="approve-button" type="button" onClick={submitRemovalRequest}>Send request</button>
+								</div>
+							</>
+						)}
+						{removalRequestStep === "submitted" && (
+							<>
+								<p className="eyebrow">Request sent</p>
+								<h2 id="removal-request-title">Child removal request submitted</h2>
+								<p>Staff will review your request to remove {selectedChild.firstName} {selectedChild.lastName}.</p>
+								<button className="approve-button removal-request-done" type="button" onClick={() => setRemovalRequestStep(null)}>Done</button>
 							</>
 						)}
 					</section>

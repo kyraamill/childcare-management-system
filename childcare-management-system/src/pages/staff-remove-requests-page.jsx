@@ -14,6 +14,7 @@ const initialRemovalRequests = [
 		medication: "None",
 		group: "Bluebirds",
 		otherCaretakers: ["Carlos Garcia", "Marta Garcia"],
+		removalReason: "We are moving out of the area and will no longer use this childcare program.",
 		status: "Pending review",
 	},
 	{
@@ -26,6 +27,7 @@ const initialRemovalRequests = [
 		medication: "Epinephrine auto-injector for emergencies",
 		group: "Bluebirds",
 		otherCaretakers: ["Raj Patel"],
+		removalReason: "We have transferred to another childcare provider.",
 		status: "Pending review",
 	},
 ];
@@ -87,6 +89,7 @@ function StaffRemoveRequestsPage() {
 										<p><strong>Medication:</strong> {request.medication}</p>
 										<p><strong>Group:</strong> {formatChildGroup(request)}</p>
 										<p><strong>Other caretakers:</strong> {request.otherCaretakers.length ? request.otherCaretakers.join(", ") : "None listed"}</p>
+										<p><strong>Removal reason:</strong> {request.removalReason}</p>
 									</div>
 									<div className="staff-attendance-actions">
 										<button className="approve-button" type="button" onClick={() => handleApproveRequest(request.id)}>Approve</button>

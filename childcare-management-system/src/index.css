@@ -1062,6 +1062,58 @@ code {
   margin-top: 20px;
 }
 
+.removal-request-dialog {
+  width: min(100%, 520px);
+}
+
+.removal-request-form {
+  display: grid;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.removal-request-form label {
+  color: var(--text-h);
+  font-weight: 700;
+}
+
+.removal-request-form textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 120px;
+  resize: vertical;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text);
+  background: var(--bg);
+  font: inherit;
+}
+
+.removal-request-form textarea:focus {
+  border-color: var(--turquoise);
+  outline: 2px solid rgba(59, 206, 172, 0.2);
+}
+
+.removal-reason-summary {
+  display: grid;
+  gap: 4px;
+  margin-top: 20px;
+  padding: 12px;
+  border-left: 4px solid var(--golden-pollen);
+  background: #fff8d9;
+}
+
+.removal-reason-summary span {
+  white-space: pre-wrap;
+}
+
+.removal-request-done {
+  width: auto;
+  margin-top: 20px;
+  padding: 10px 16px;
+}
+
 .empty-queue,
 .no-selection {
   color: #5d5a63;
