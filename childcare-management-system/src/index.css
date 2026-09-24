@@ -1739,6 +1739,141 @@ button.child-profile-list-item {
   grid-column: 1 / -1;
 }
 
+.caretaker-payment-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.caretaker-payment-actions .login-button,
+.caretaker-payment-actions .approve-button {
+  width: auto;
+  min-height: 44px;
+  margin-top: 0;
+}
+
+.caretaker-access-note {
+  margin: 20px 0 0;
+  color: #5d5a63;
+  font-size: 0.9rem;
+}
+
+.caretaker-payment-page-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(280px, 0.9fr);
+  gap: 20px;
+  width: min(100%, 1040px);
+  margin: 36px auto 0;
+  text-align: left;
+}
+
+.caretaker-payment-page-workspace > .caretaker-child-panel:first-child {
+  grid-column: 1 / -1;
+}
+
+.caretaker-child-selector {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.caretaker-child-option {
+  display: grid;
+  gap: 2px;
+  min-width: 180px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text);
+  background: #fcfcfa;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.caretaker-child-option span {
+  color: #5d5a63;
+  font-size: 0.78rem;
+}
+
+.caretaker-child-option.selected,
+.caretaker-child-option:hover,
+.caretaker-child-option:focus-visible {
+  border-color: var(--jungle-green);
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(14, 173, 105, 0.16);
+}
+
+.caretaker-payment-history h2,
+.caretaker-make-payment h2 {
+  margin-top: 0;
+}
+
+.caretaker-payment-records {
+  display: grid;
+  gap: 10px;
+}
+
+.caretaker-payment-record {
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: #fcfcfa;
+}
+
+.caretaker-payment-record > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.caretaker-payment-record strong {
+  color: #000;
+  font-size: 1.15rem;
+}
+
+.caretaker-payment-record p,
+.caretaker-payment-record small {
+  display: block;
+  margin: 5px 0 0;
+  color: #5d5a63;
+  font-size: 0.82rem;
+}
+
+.payment-status-paid,
+.payment-status-pending {
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.payment-status-paid {
+  color: var(--jungle-green);
+}
+
+.payment-status-pending {
+  color: #a15c00;
+}
+
+.caretaker-make-payment {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+}
+
+.caretaker-make-payment .staff-form-field {
+  margin: 0;
+}
+
+.caretaker-make-payment .approve-button {
+  width: 100%;
+}
+
+.caretaker-access-denied {
+  margin-top: 36px;
+}
+
 .staff-menu {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2193,6 +2328,14 @@ button.child-profile-list-item {
   .caretaker-details,
   .caretaker-payment-summary {
     grid-template-columns: 1fr;
+  }
+
+  .caretaker-payment-page-workspace {
+    grid-template-columns: 1fr;
+  }
+
+  .caretaker-payment-page-workspace > .caretaker-child-panel:first-child {
+    grid-column: auto;
   }
 
   .caretaker-request-panel {

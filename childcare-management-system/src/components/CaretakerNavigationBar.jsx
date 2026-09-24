@@ -16,6 +16,7 @@ function CaretakerNavigationBar() {
 			<span className="administrator-account-badge">{displayName}</span>
 			<button type="button" onClick={() => navigate("/caretaker")}>Home</button>
 			<button type="button" onClick={() => navigate("/caretaker/children-profiles")}>Children Profiles</button>
+			<button type="button" onClick={() => navigate("/caretaker/payments")}>Payments</button>
 			<button type="button" onClick={() => navigate("/caretaker/child-requests")}>Request Child Profile</button>
 			<button type="button" onClick={() => setShowLogoutDialog(true)}>Logout</button>
 			{showLogoutDialog && (

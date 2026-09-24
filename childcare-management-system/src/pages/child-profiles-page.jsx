@@ -186,7 +186,7 @@ function ChildProfilesPage() {
 							</dl>
 							<div className="child-profile-actions">
 								<button className="approve-button caretaker-payment-record" type="button">View attendance record</button>
-								<button className="approve-button caretaker-attendance-record" type="button">View payment records</button>
+								<button className="approve-button caretaker-attendance-record" type="button" onClick={() => navigate(`/caretaker/payments?child=${encodeURIComponent(`${selectedChild.firstName} ${selectedChild.lastName}`)}`)}>View payment records</button>
 								<button className="approve-button edit-caretakers-button" type="button" onClick={() => setIsEditingCaretakers(true)}>Edit caretakers</button>
 								<button className="remove-child-request-button" type="button" onClick={openRemovalRequest}>Remove child</button>
 							</div>

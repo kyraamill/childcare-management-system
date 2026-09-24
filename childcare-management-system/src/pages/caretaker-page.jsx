@@ -1,4 +1,5 @@
 import CaretakerNavigationBar from "../components/CaretakerNavigationBar";
+import { useNavigate } from "react-router-dom";
 
 const child = {
 	name: "Avery Johnson",
@@ -9,9 +10,14 @@ const child = {
 	paidTotal: 850,
 	balanceDue: 45,
 	dueDate: "September 30, 2026",
+	primaryCaretaker: "Jane Doe",
 };
 
 function CaretakerPage() {
+	const navigate = useNavigate();
+	const caretakerName = sessionStorage.getItem("caretakerDisplayName") || "Jane Doe";
+	const isPrimaryCaretaker = caretakerName.trim().toLowerCase() === child.primaryCaretaker.toLowerCase();
+
 	return (
 		<main className="staff-page caretaker-page">
 			<CaretakerNavigationBar />
@@ -48,6 +54,14 @@ function CaretakerPage() {
 						<div><span>Paid total</span><strong>${child.paidTotal.toFixed(2)}</strong></div>
 						<div><span>Balance due</span><strong>${child.balanceDue.toFixed(2)}</strong></div>
 						<div><span>Due date</span><strong>{child.dueDate}</strong></div>
+					</div>
+					<div className="caretaker-payment-actions">
+						{isPrimaryCaretaker ? (
+							<>
+								<button className="approve-button" type="button" onClick={() => navigate("/caretaker/payments")}>View payment records</button>
+								<button className="login-button" type="button" onClick={() => navigate("/caretaker/payments?mode=make")}>Make a payment</button>
+							</>
+						) : <p className="caretaker-access-note">Primary caretaker access is required to view or make payments.</p>}
 					</div>
 				</section>
 			</section>
