@@ -1960,6 +1960,22 @@ button.child-profile-list-item {
   margin-top: 0;
 }
 
+.attendance-date-filter {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 18px 0;
+}
+
+.attendance-date-filter .staff-form-field {
+  margin: 0;
+}
+
+.attendance-date-filter .deny-button {
+  margin: 0 0 1px;
+}
+
 .caretaker-payment-records {
   display: grid;
   gap: 10px;

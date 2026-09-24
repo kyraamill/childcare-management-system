@@ -20,8 +20,11 @@ function CaretakerAttendancePage() {
 	const primaryChildren = children.filter((child) => child.primaryCaretaker.toLowerCase() === caretakerName.trim().toLowerCase());
 	const requestedChild = children.find((child) => child.name === searchParams.get("child"));
 	const [selectedChildId, setSelectedChildId] = useState(requestedChild?.id || primaryChildren[0]?.id);
+	const [selectedDate, setSelectedDate] = useState("");
 	const selectedChild = primaryChildren.find((child) => child.id === selectedChildId) || primaryChildren[0];
-	const childRecords = selectedChild ? attendanceRecords.filter((record) => record.childId === selectedChild.id) : [];
+	const childRecords = selectedChild ? attendanceRecords.filter((record) => (
+		record.childId === selectedChild.id && (!selectedDate || record.date === selectedDate)
+	)) : [];
 
 	if (!selectedChild) {
 		return (
@@ -62,12 +65,16 @@ function CaretakerAttendancePage() {
 				<section className="caretaker-child-panel caretaker-payment-history">
 					<p className="eyebrow">Attendance history</p>
 					<h2>{selectedChild.name}&apos;s attendance</h2>
+					<div className="attendance-date-filter">
+						<label className="staff-form-field" htmlFor="attendance-date-filter"><span>Filter by day</span><input id="attendance-date-filter" type="date" value={selectedDate} onChange={(event) => setSelectedDate(event.target.value)} /></label>
+						{selectedDate && <button className="deny-button" type="button" onClick={() => setSelectedDate("")}>Show all days</button>}
+					</div>
 					<div className="caretaker-payment-records">
 						{childRecords.length > 0 ? childRecords.map((record) => (
 							<article className="caretaker-payment-record" key={record.id}>
 								<div><strong>{record.action}</strong><span className={record.action === "Dropped off" ? "payment-status-paid" : "payment-status-pending"}>{record.date}</span></div>
 								<p>Time: {record.time}</p>
-								<small>Recorded by {record.caretaker}</small>
+								<small>Done by {record.caretaker}</small>
 							</article>
 						)) : <p className="empty-queue">No attendance records are available for this child.</p>}
 					</div>
