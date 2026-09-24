@@ -40,7 +40,12 @@ function CaretakerPaymentsPage() {
 
 	function handleFormChange(event) {
 		const { name, value } = event.target;
-		setForm((currentForm) => ({ ...currentForm, [name]: value }));
+		const nextValue = name === "cardNumber"
+			? value.replace(/\D/g, "").replace(/^0+/, "").slice(0, 16)
+			: name === "cvv"
+				? value.replace(/\D/g, "").slice(0, 3)
+				: value;
+		setForm((currentForm) => ({ ...currentForm, [name]: nextValue }));
 	}
 
 	function handleSubmit(event) {
@@ -50,13 +55,13 @@ function CaretakerPaymentsPage() {
 			return;
 		}
 
-		const cardNumber = form.cardNumber.replace(/\s/g, "");
-		if (!form.cardName.trim() || !/^\d{16}$/.test(cardNumber)) {
-			setMessage("Enter the cardholder name and a valid 16-digit card number.");
+		const cardNumber = form.cardNumber;
+		if (!form.cardName.trim() || !/^[1-9]\d{15}$/.test(cardNumber)) {
+			setMessage("Enter the cardholder name and a 16-digit card number that does not start with 0.");
 			return;
 		}
-		if (!/^\d{3,4}$/.test(form.cvv)) {
-			setMessage("Enter a valid 3- or 4-digit CVV.");
+		if (!/^\d{3}$/.test(form.cvv)) {
+			setMessage("Enter a valid 3-digit CVV.");
 			return;
 		}
 		if (!form.expirationDate || new Date(`${form.expirationDate}-01T00:00:00`) < new Date(new Date().toISOString().slice(0, 7) + "-01T00:00:00")) {
@@ -143,10 +148,10 @@ function CaretakerPaymentsPage() {
 					<label className="staff-form-field"><span>Amount</span><input name="amount" type="number" min="0.01" step="0.01" value={form.amount} onChange={handleFormChange} placeholder="0.00" required /></label>
 					<div className="staff-form-field"><span>Payment method</span><div className="locked-caretaker-field" aria-label="Payment method, Credit card"><strong>Credit card</strong><span className="locked-caretaker-badge">Required</span></div></div>
 					<label className="staff-form-field"><span>Cardholder name</span><input name="cardName" type="text" value={form.cardName} onChange={handleFormChange} autoComplete="cc-name" required /></label>
-					<label className="staff-form-field"><span>Card number</span><input name="cardNumber" type="text" inputMode="numeric" maxLength="19" value={form.cardNumber} onChange={handleFormChange} placeholder="1234 5678 9012 3456" autoComplete="cc-number" required /></label>
+					<label className="staff-form-field"><span>Card number</span><input name="cardNumber" type="text" inputMode="numeric" maxLength="16" pattern="[1-9][0-9]{15}" value={form.cardNumber} onChange={handleFormChange} placeholder="1234567890123456" autoComplete="cc-number" required /></label>
 					<div className="caretaker-card-details">
 						<label className="staff-form-field"><span>Expiration date</span><input name="expirationDate" type="month" value={form.expirationDate} onChange={handleFormChange} autoComplete="cc-exp" required /></label>
-						<label className="staff-form-field"><span>CVV</span><input name="cvv" type="password" inputMode="numeric" maxLength="4" value={form.cvv} onChange={handleFormChange} autoComplete="cc-csc" required /></label>
+						<label className="staff-form-field"><span>CVV</span><input name="cvv" type="password" inputMode="numeric" maxLength="3" pattern="[0-9]{3}" value={form.cvv} onChange={handleFormChange} autoComplete="cc-csc" required /></label>
 					</div>
 					<label className="staff-form-field"><span>Notes</span><textarea name="notes" value={form.notes} onChange={handleFormChange} placeholder="Optional payment details" /></label>
 					<button className="approve-button" type="submit">Submit payment</button>
