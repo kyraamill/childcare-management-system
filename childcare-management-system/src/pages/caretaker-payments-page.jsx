@@ -22,7 +22,14 @@ function CaretakerPaymentsPage() {
 		const requestedChild = children.find((child) => child.name === searchParams.get("child"));
 		return requestedChild?.id || children[0].id;
 	});
-	const [form, setForm] = useState({ amount: "", method: "Card", notes: "" });
+	const [form, setForm] = useState({
+		amount: "",
+		cardName: "",
+		cardNumber: "",
+		expirationDate: "",
+		cvv: "",
+		notes: "",
+	});
 	const [message, setMessage] = useState("");
 
 	const primaryChildren = children.filter((child) => child.primaryCaretaker.toLowerCase() === caretakerName.trim().toLowerCase());
@@ -43,6 +50,20 @@ function CaretakerPaymentsPage() {
 			return;
 		}
 
+		const cardNumber = form.cardNumber.replace(/\s/g, "");
+		if (!form.cardName.trim() || !/^\d{16}$/.test(cardNumber)) {
+			setMessage("Enter the cardholder name and a valid 16-digit card number.");
+			return;
+		}
+		if (!/^\d{3,4}$/.test(form.cvv)) {
+			setMessage("Enter a valid 3- or 4-digit CVV.");
+			return;
+		}
+		if (!form.expirationDate || new Date(`${form.expirationDate}-01T00:00:00`) < new Date(new Date().toISOString().slice(0, 7) + "-01T00:00:00")) {
+			setMessage("Enter a valid current or future expiration date.");
+			return;
+		}
+
 		setPaymentRecords((currentRecords) => [
 			...currentRecords,
 			{
@@ -50,12 +71,12 @@ function CaretakerPaymentsPage() {
 				childId: selectedChild.id,
 				date: new Date().toISOString().slice(0, 10),
 				amount: form.amount,
-				method: form.method,
+				method: "Credit card",
 				status: "Paid",
-				notes: form.notes || "Caretaker payment",
+				notes: form.notes || `Caretaker payment by ${form.cardName.trim()} (card ending ${cardNumber.slice(-4)})`,
 			},
 		]);
-		setForm({ amount: "", method: "Card", notes: "" });
+		setForm({ amount: "", cardName: "", cardNumber: "", expirationDate: "", cvv: "", notes: "" });
 		setMessage(`Payment for ${selectedChild.name} was recorded.`);
 	}
 
@@ -120,7 +141,13 @@ function CaretakerPaymentsPage() {
 					<p className="eyebrow">Make a payment</p>
 					<h2>Pay for {selectedChild.name}</h2>
 					<label className="staff-form-field"><span>Amount</span><input name="amount" type="number" min="0.01" step="0.01" value={form.amount} onChange={handleFormChange} placeholder="0.00" required /></label>
-					<label className="staff-form-field"><span>Payment method</span><select name="method" value={form.method} onChange={handleFormChange}><option>Card</option><option>Bank transfer</option><option>Direct debit</option></select></label>
+					<div className="staff-form-field"><span>Payment method</span><div className="locked-caretaker-field" aria-label="Payment method, Credit card"><strong>Credit card</strong><span className="locked-caretaker-badge">Required</span></div></div>
+					<label className="staff-form-field"><span>Cardholder name</span><input name="cardName" type="text" value={form.cardName} onChange={handleFormChange} autoComplete="cc-name" required /></label>
+					<label className="staff-form-field"><span>Card number</span><input name="cardNumber" type="text" inputMode="numeric" maxLength="19" value={form.cardNumber} onChange={handleFormChange} placeholder="1234 5678 9012 3456" autoComplete="cc-number" required /></label>
+					<div className="caretaker-card-details">
+						<label className="staff-form-field"><span>Expiration date</span><input name="expirationDate" type="month" value={form.expirationDate} onChange={handleFormChange} autoComplete="cc-exp" required /></label>
+						<label className="staff-form-field"><span>CVV</span><input name="cvv" type="password" inputMode="numeric" maxLength="4" value={form.cvv} onChange={handleFormChange} autoComplete="cc-csc" required /></label>
+					</div>
 					<label className="staff-form-field"><span>Notes</span><textarea name="notes" value={form.notes} onChange={handleFormChange} placeholder="Optional payment details" /></label>
 					<button className="approve-button" type="submit">Submit payment</button>
 				</form>
