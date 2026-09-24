@@ -3,14 +3,17 @@ import { CreateAccountMenu } from "../components/CreateAccountMenu";
 import CaretakerNavigationBar from "../components/CaretakerNavigationBar";
 
 const associatedChildren = [
-	{ name: "Avery Johnson", group: "Bluebirds", relationship: "Primary caretaker" },
-	{ name: "Jordan Williams", group: "Bluebirds", relationship: "Authorized caretaker" },
-	{ name: "Sofia Martinez", group: "Sunflowers", relationship: "Primary caretaker" },
+	{ name: "Avery Johnson", group: "Bluebirds", relationship: "Primary caretaker", primaryCaretaker: "Jane Doe" },
+	{ name: "Jordan Williams", group: "Bluebirds", relationship: "Authorized caretaker", primaryCaretaker: "Tanya Williams" },
+	{ name: "Sofia Martinez", group: "Sunflowers", relationship: "Primary caretaker", primaryCaretaker: "Jane Doe" },
 ];
 
 function CaretakerPage() {
 	const navigate = useNavigate();
-	const isPrimaryCaretaker = associatedChildren.some((child) => child.relationship === "Primary caretaker");
+	const caretakerName = sessionStorage.getItem("caretakerDisplayName") || "Jane Doe";
+	const isPrimaryCaretaker = associatedChildren.some((child) => (
+		child.primaryCaretaker.toLowerCase() === caretakerName.trim().toLowerCase()
+	));
 
 	function openChildProfile(childName) {
 		navigate(`/caretaker/children-profiles?child=${encodeURIComponent(childName)}`);
@@ -42,7 +45,7 @@ function CaretakerPage() {
 					<span className="caretaker-dashboard-icon" aria-hidden="true">$</span>
 					<span>View Payment Records</span>
 				</button>
-				<button className="administrator-menu-button" type="button">
+				<button className="administrator-menu-button" type="button" disabled={!isPrimaryCaretaker} onClick={() => navigate("/caretaker/attendance")}>
 					<span className="caretaker-dashboard-icon caretaker-dashboard-icon--attendance" aria-hidden="true" />
 					<span>View Attendance</span>
 				</button>

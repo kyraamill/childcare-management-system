@@ -15,6 +15,7 @@ import CaretakerPage from "./pages/caretaker-page";
 import ChildProfilesPage from "./pages/child-profiles-page";
 import ChildRequestsPage from "./pages/child-requests-page";
 import CaretakerPaymentsPage from "./pages/caretaker-payments-page";
+import CaretakerAttendancePage from "./pages/caretaker-attendance-page";
 
 //uses Router to navigate between pages
 //after making a new page, add the route here for it to be recognized
@@ -37,6 +38,7 @@ function App() {
         <Route path="/caretaker/children-profiles" element={<ChildProfilesPage />} />
         <Route path="/caretaker/child-requests" element={<ChildRequestsPage />} />
         <Route path="/caretaker/payments" element={<CaretakerPaymentsPage />} />
+        <Route path="/caretaker/attendance" element={<CaretakerAttendancePage />} />
       </Routes>
     </BrowserRouter>
   );
