@@ -979,6 +979,89 @@ code {
   padding: 10px 16px;
 }
 
+.caretaker-editor {
+  width: min(100%, 560px);
+}
+
+.caretaker-editor-list {
+  display: grid;
+  gap: 8px;
+  margin: 20px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.caretaker-editor-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: #fcfcfa;
+}
+
+.caretaker-editor-list li span:last-child {
+  color: #5d5a63;
+  font-size: 0.85rem;
+}
+
+.remove-caretaker-button {
+  padding: 6px 10px;
+  border: 1px solid var(--watermelon);
+  border-radius: 4px;
+  color: #9d2140;
+  background: transparent;
+  cursor: pointer;
+  font: 700 0.78rem/1.2 var(--sans);
+}
+
+.remove-caretaker-button:hover,
+.remove-caretaker-button:focus-visible {
+  color: white;
+  background: var(--watermelon);
+  outline: none;
+}
+
+.caretaker-editor-add {
+  display: grid;
+  gap: 8px;
+}
+
+.caretaker-editor-add label {
+  color: var(--text-h);
+  font-weight: 700;
+}
+
+.caretaker-editor-add > div {
+  display: flex;
+  gap: 10px;
+}
+
+.caretaker-editor-add select {
+  min-width: 0;
+  flex: 1;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text);
+  background: var(--bg);
+  font: inherit;
+}
+
+.caretaker-editor-add .approve-button {
+  width: auto;
+  min-height: 44px;
+  margin: 0;
+  padding: 10px 16px;
+}
+
+.caretaker-editor > .cancel-button {
+  width: auto;
+  margin-top: 20px;
+}
+
 .empty-queue,
 .no-selection {
   color: #5d5a63;

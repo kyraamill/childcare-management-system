@@ -40,12 +40,17 @@ const childProfiles = [
 
 function ChildProfilesPage() {
 	const navigate = useNavigate();
+	const [profiles, setProfiles] = useState(childProfiles);
 	const [searchTerm, setSearchTerm] = useState("");
 	const [selectedChild, setSelectedChild] = useState(null);
+	const [isEditingCaretakers, setIsEditingCaretakers] = useState(false);
+	const [caretakerToAdd, setCaretakerToAdd] = useState("");
+	const [pendingCaretakerChange, setPendingCaretakerChange] = useState(null);
 	const caretakerName = sessionStorage.getItem("caretakerDisplayName") || "Jane Doe";
 	const primaryCaretakerName = caretakerName.trim().toLowerCase();
+	const availableCaretakers = ["Maria Johnson", "David Johnson", "Rachel Lee", "Ana Martinez", "Carmen Ruiz", "Marcus Williams"];
 
-	const associatedChildren = childProfiles.map((child) => ({
+	const associatedChildren = profiles.map((child) => ({
 		...child,
 		isPrimaryCaretaker: `${child.primaryCaretakerFirstName} ${child.primaryCaretakerLastName}`.toLowerCase() === primaryCaretakerName,
 	}));
@@ -59,6 +64,33 @@ function ChildProfilesPage() {
 	function handleSearchChange(event) {
 		setSearchTerm(event.target.value);
 		setSelectedChild(null);
+	}
+
+	function updateCaretakers(nextCaretakers) {
+		setProfiles((currentProfiles) => currentProfiles.map((child) => (
+			child.id === selectedChild.id ? { ...child, otherCaretakers: nextCaretakers } : child
+		)));
+		setSelectedChild((currentChild) => ({ ...currentChild, otherCaretakers: nextCaretakers }));
+	}
+
+	function handleRemoveCaretaker(caretaker) {
+		setPendingCaretakerChange({ action: "remove", caretaker });
+	}
+
+	function handleAddCaretaker(event) {
+		event.preventDefault();
+		if (!caretakerToAdd) return;
+		setPendingCaretakerChange({ action: "add", caretaker: caretakerToAdd });
+	}
+
+	function confirmCaretakerChange() {
+		const { action, caretaker } = pendingCaretakerChange;
+		const nextCaretakers = action === "add"
+			? [...selectedChild.otherCaretakers, caretaker]
+			: selectedChild.otherCaretakers.filter((name) => name !== caretaker);
+		updateCaretakers(nextCaretakers);
+		setPendingCaretakerChange(null);
+		setCaretakerToAdd("");
 	}
 
 	return (
@@ -138,6 +170,7 @@ function ChildProfilesPage() {
 							<div className="child-profile-actions">
 								<button className="approve-button caretaker-payment-record" type="button">View attendance record</button>
 								<button className="approve-button caretaker-attendance-record" type="button">View payment records</button>
+								<button className="approve-button edit-caretakers-button" type="button" onClick={() => setIsEditingCaretakers(true)}>Edit caretakers</button>
 								<button className="remove-child-request-button" type="button">Remove child</button>
 							</div>
 						</>
@@ -149,6 +182,47 @@ function ChildProfilesPage() {
 					)}
 				</div>
 			</section>
+			{isEditingCaretakers && selectedChild && (
+				<div className="decision-dialog-backdrop">
+					<section className="decision-dialog caretaker-editor" role="dialog" aria-modal="true" aria-labelledby="edit-caretakers-title">
+						<button className="decision-dialog-close" type="button" aria-label="Close edit caretakers dialog" onClick={() => setIsEditingCaretakers(false)}>X</button>
+						{pendingCaretakerChange ? (
+							<>
+								<p className="eyebrow">Confirm caretaker change</p>
+								<h2 id="edit-caretakers-title">{pendingCaretakerChange.action === "add" ? "Add caretaker?" : "Remove caretaker?"}</h2>
+								<p>{pendingCaretakerChange.action === "add" ? "Add" : "Remove"} <strong>{pendingCaretakerChange.caretaker}</strong> {pendingCaretakerChange.action === "add" ? "as an authorized caretaker" : "from the authorized caretakers"} for {selectedChild.firstName}?</p>
+								<div className="decision-dialog-actions">
+									<button className="cancel-button" type="button" onClick={() => setPendingCaretakerChange(null)}>Cancel</button>
+									<button className="approve-button" type="button" onClick={confirmCaretakerChange}>Confirm {pendingCaretakerChange.action === "add" ? "addition" : "removal"}</button>
+								</div>
+							</>
+						) : (
+							<>
+								<p className="eyebrow">Caretaker access</p>
+								<h2 id="edit-caretakers-title">Edit caretakers for {selectedChild.firstName}</h2>
+								<p>You are the primary caretaker and can manage who is authorized for this child.</p>
+								<ul className="caretaker-editor-list">
+									<li><strong>{selectedChild.primaryCaretakerFirstName} {selectedChild.primaryCaretakerLastName}</strong><span>Primary caretaker</span></li>
+									{selectedChild.otherCaretakers.map((caretaker) => (
+										<li key={caretaker}><span>{caretaker}</span><button className="remove-caretaker-button" type="button" onClick={() => handleRemoveCaretaker(caretaker)}>Remove</button></li>
+									))}
+								</ul>
+								<form className="caretaker-editor-add" onSubmit={handleAddCaretaker}>
+									<label htmlFor="caretaker-to-add">Add a caretaker</label>
+									<div>
+										<select id="caretaker-to-add" value={caretakerToAdd} onChange={(event) => setCaretakerToAdd(event.target.value)}>
+											<option value="">Select a caretaker</option>
+											{availableCaretakers.filter((caretaker) => !selectedChild.otherCaretakers.includes(caretaker) && caretaker !== caretakerName).map((caretaker) => <option key={caretaker} value={caretaker}>{caretaker}</option>)}
+										</select>
+										<button className="approve-button" type="submit" disabled={!caretakerToAdd}>Add caretaker</button>
+									</div>
+								</form>
+								<button className="cancel-button" type="button" onClick={() => setIsEditingCaretakers(false)}>Done</button>
+							</>
+						)}
+					</section>
+				</div>
+			)}
 		</main>
 	);
 }
