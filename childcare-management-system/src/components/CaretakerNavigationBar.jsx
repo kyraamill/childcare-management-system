@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { ChangePasswordDialog } from "./CreateAccountMenu";
 
 function CaretakerNavigationBar() {
 	const navigate = useNavigate();
 	const [showLogoutDialog, setShowLogoutDialog] = useState(false);
+	const [showChangePasswordDialog, setShowChangePasswordDialog] = useState(false);
 	const [displayName] = useState(() => sessionStorage.getItem("caretakerDisplayName") || "Caretaker account");
 
 	function handleLogout() {
@@ -18,7 +20,9 @@ function CaretakerNavigationBar() {
 			<button type="button" onClick={() => navigate("/caretaker/children-profiles")}>Children Profiles</button>
 			<button type="button" onClick={() => navigate("/caretaker/payments")}>Payments</button>
 			<button type="button" onClick={() => navigate("/caretaker/child-requests")}>Request Child Profile</button>
+			<button type="button" onClick={() => setShowChangePasswordDialog(true)}>Change Password</button>
 			<button type="button" onClick={() => setShowLogoutDialog(true)}>Logout</button>
+			{showChangePasswordDialog && <ChangePasswordDialog show={showChangePasswordDialog} onClose={() => setShowChangePasswordDialog(false)} />}
 			{showLogoutDialog && (
 				<div className="logout-dialog-backdrop">
 					<section className="logout-dialog" role="dialog" aria-modal="true" aria-labelledby="caretaker-logout-dialog-title">

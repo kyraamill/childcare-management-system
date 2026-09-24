@@ -1855,6 +1855,59 @@ button.child-profile-list-item {
   background: currentColor;
 }
 
+.caretaker-dashboard-icon--request,
+.caretaker-dashboard-icon--attendance {
+  position: relative;
+}
+
+.caretaker-dashboard-icon--request {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  font-size: 1.9rem;
+  line-height: 1;
+  font-weight: 900;
+  background: #f3edff;
+  border-radius: 50%;
+}
+
+.caretaker-dashboard-icon--request::before {
+  content: "+";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: currentColor;
+  font-size: 1.85rem;
+  line-height: 1;
+  font-weight: 900;
+}
+
+.caretaker-dashboard-icon--attendance::before {
+  content: "";
+  position: absolute;
+  top: 11px;
+  left: 50%;
+  width: 22px;
+  height: 18px;
+  border: 3px solid currentColor;
+  border-radius: 5px;
+  transform: translateX(-50%);
+}
+
+.caretaker-dashboard-icon--attendance::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  width: 16px;
+  height: 7px;
+  border-radius: 0 0 4px 4px;
+  background: currentColor;
+  transform: translateX(-50%);
+  box-shadow: -7px -9px 0 -2px transparent, 7px -9px 0 -2px transparent;
+}
+
 .caretaker-associated-section {
   width: min(100%, 880px);
   margin: 36px auto 0;

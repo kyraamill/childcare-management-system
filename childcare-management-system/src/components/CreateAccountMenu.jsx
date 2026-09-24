@@ -1,13 +1,118 @@
 import { useState } from "react";
 import { Button, Modal } from "react-bootstrap";
 
+export function ChangePasswordDialog({ show, onClose }) {
+    const [oldPassword, setOldPassword] = useState("");
+    const [newPassword, setNewPassword] = useState("");
+    const [confirmPassword, setConfirmPassword] = useState("");
+    const [passwordError, setPasswordError] = useState("");
+    const [passwordChanged, setPasswordChanged] = useState(false);
+
+    function handleClose() {
+        setOldPassword("");
+        setNewPassword("");
+        setConfirmPassword("");
+        setPasswordError("");
+        onClose();
+    }
+
+    function handleSubmit(event) {
+        event.preventDefault();
+        if (newPassword !== confirmPassword) {
+            setPasswordError("New password and confirmation must match.");
+            return;
+        }
+        handleClose();
+        setPasswordChanged(true);
+    }
+
+    function handlePasswordChangedClose() {
+        setPasswordChanged(false);
+    }
+
+    return (
+        <>
+            <Modal show={show} onHide={handleClose}>
+                <Modal.Header closeButton>
+                    <Modal.Title>Change Password</Modal.Title>
+                </Modal.Header>
+                <form id="change-password-form" className="create-account-form change-password-form" onSubmit={handleSubmit}>
+                    <Modal.Body>
+                        <label htmlFor="old-password">Old password</label>
+                        <input
+                            id="old-password"
+                            name="oldPassword"
+                            type="password"
+                            value={oldPassword}
+                            onChange={(event) => setOldPassword(event.target.value)}
+                            autoComplete="current-password"
+                            required
+                        />
+
+                        <label htmlFor="new-password">New password</label>
+                        <input
+                            id="new-password"
+                            name="newPassword"
+                            type="password"
+                            value={newPassword}
+                            onChange={(event) => {
+                                setNewPassword(event.target.value);
+                                setPasswordError("");
+                            }}
+                            autoComplete="new-password"
+                            required
+                        />
+
+                        <label htmlFor="confirm-password">Confirm new password</label>
+                        <input
+                            id="confirm-password"
+                            name="confirmPassword"
+                            type="password"
+                            value={confirmPassword}
+                            onChange={(event) => {
+                                setConfirmPassword(event.target.value);
+                                setPasswordError("");
+                            }}
+                            autoComplete="new-password"
+                            aria-invalid={Boolean(passwordError)}
+                            aria-describedby={passwordError ? "password-error" : undefined}
+                            required
+                        />
+                        {passwordError && <p id="password-error" className="field-error">{passwordError}</p>}
+                    </Modal.Body>
+                </form>
+                <Modal.Footer className="change-password-footer">
+                    <Button className="login-button" type="submit" form="change-password-form">
+                        Change Password
+                    </Button>
+                    <Button className="cancel-button" type="button" onClick={handleClose}>
+                        Cancel
+                    </Button>
+                </Modal.Footer>
+            </Modal>
+            <Modal show={passwordChanged} onHide={handlePasswordChangedClose} centered>
+                <Modal.Header>
+                    <Modal.Title>Password Changed</Modal.Title>
+                </Modal.Header>
+                <Modal.Body>
+                    <p><strong>Password changed.</strong></p>
+                </Modal.Body>
+                <Modal.Footer>
+                    <Button className="login-button" type="button" onClick={handlePasswordChangedClose}>
+                        Done
+                    </Button>
+                </Modal.Footer>
+            </Modal>
+        </>
+    );
+}
+
 //change password button is located here
 
 export const CreateAccountMenu = ({ showCreateAccount = true, showChangePassword = false }) => {
     const [show, setShow] = useState(false);
     const [changePassword, setChangePassword] = useState(false);
     const [requestSubmitted, setRequestSubmitted] = useState(false);
-    const [passwordChanged, setPasswordChanged] = useState(false);
     const [accountType, setAccountType] = useState("staff member");
     const [firstName, setFirstName] = useState("");
     const [lastName, setLastName] = useState("");
@@ -56,24 +161,6 @@ export const CreateAccountMenu = ({ showCreateAccount = true, showChangePassword
 
     function handleChangePasswordClose() {
         setChangePassword(false);
-        setOldPassword("");
-        setNewPassword("");
-        setConfirmPassword("");
-        setPasswordError("");
-    }
-
-    function handleChangePasswordSubmit(event) {
-        event.preventDefault();
-        if (newPassword !== confirmPassword) {
-            setPasswordError("New password and confirmation must match.");
-            return;
-        }
-        handleChangePasswordClose();
-        setPasswordChanged(true);
-    }
-
-    function handlePasswordChangedClose() {
-        setPasswordChanged(false);
     }
 
     return (
@@ -282,77 +369,7 @@ export const CreateAccountMenu = ({ showCreateAccount = true, showChangePassword
                     </Button>
                 </Modal.Footer>
             </Modal>
-            <Modal show={changePassword} onHide={handleChangePasswordClose}>
-                <Modal.Header closeButton>
-                    <Modal.Title>Change Password</Modal.Title>
-                </Modal.Header>
-                <form id="change-password-form" className="create-account-form change-password-form" onSubmit={handleChangePasswordSubmit}>
-                    <Modal.Body>
-                        <label htmlFor="old-password">Old password</label>
-                        <input
-                            id="old-password"
-                            name="oldPassword"
-                            type="password"
-                            value={oldPassword}
-                            onChange={(event) => setOldPassword(event.target.value)}
-                            autoComplete="current-password"
-                            required
-                        />
-
-                        <label htmlFor="new-password">New password</label>
-                        <input
-                            id="new-password"
-                            name="newPassword"
-                            type="password"
-                            value={newPassword}
-                            onChange={(event) => {
-                                setNewPassword(event.target.value);
-                                setPasswordError("");
-                            }}
-                            autoComplete="new-password"
-                            required
-                        />
-
-                        <label htmlFor="confirm-password">Confirm new password</label>
-                        <input
-                            id="confirm-password"
-                            name="confirmPassword"
-                            type="password"
-                            value={confirmPassword}
-                            onChange={(event) => {
-                                setConfirmPassword(event.target.value);
-                                setPasswordError("");
-                            }}
-                            autoComplete="new-password"
-                            aria-invalid={Boolean(passwordError)}
-                            aria-describedby={passwordError ? "password-error" : undefined}
-                            required
-                        />
-                        {passwordError && <p id="password-error" className="field-error">{passwordError}</p>}
-                    </Modal.Body>
-                </form>
-                <Modal.Footer className="change-password-footer">
-                    <Button className="login-button" type="submit" form="change-password-form">
-                        Change Password
-                    </Button>
-                    <Button className="cancel-button" type="button" onClick={handleChangePasswordClose}>
-                        Cancel
-                    </Button>
-                </Modal.Footer>
-            </Modal>
-            <Modal show={passwordChanged} onHide={handlePasswordChangedClose} centered>
-                <Modal.Header>
-                    <Modal.Title>Password Changed</Modal.Title>
-                </Modal.Header>
-                <Modal.Body>
-                    <p><strong>Password changed.</strong></p>
-                </Modal.Body>
-                <Modal.Footer>
-                    <Button className="login-button" type="button" onClick={handlePasswordChangedClose}>
-                        Done
-                    </Button>
-                </Modal.Footer>
-            </Modal>
+            <ChangePasswordDialog show={changePassword} onClose={handleChangePasswordClose} />
         </>
     );
 };

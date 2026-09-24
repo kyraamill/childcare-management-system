@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-
+import { ChangePasswordDialog } from "./CreateAccountMenu";
 
 function NavigationBar() {
 	const navigate = useNavigate();
 	const [showLogoutDialog, setShowLogoutDialog] = useState(false);
+	const [showChangePasswordDialog, setShowChangePasswordDialog] = useState(false);
 
 	function handleLogout() {
 		navigate("/");
@@ -17,7 +18,9 @@ function NavigationBar() {
 			<button type="button" onClick={() => navigate("/add-requests")}>Add</button>
 			<button type="button" onClick={() => navigate("/delete-requests")}>Remove</button>
 			<button type="button" onClick={() => navigate("/user-search")}>View</button>
+			<button type="button" onClick={() => setShowChangePasswordDialog(true)}>Change Password</button>
 			<button type="button" onClick={() => setShowLogoutDialog(true)}>Logout</button>
+			{showChangePasswordDialog && <ChangePasswordDialog show={showChangePasswordDialog} onClose={() => setShowChangePasswordDialog(false)} />}
 			{showLogoutDialog && (
 				<div className="logout-dialog-backdrop">
 					<section className="logout-dialog" role="dialog" aria-modal="true" aria-labelledby="logout-dialog-title">
