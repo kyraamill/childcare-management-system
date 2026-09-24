@@ -1387,6 +1387,33 @@ button.child-profile-list-item {
   margin: 0;
 }
 
+.caretaker-link-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+
+.caretaker-profile-link {
+  padding: 0;
+  border: 0;
+  color: var(--indigo);
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.caretaker-profile-link:hover,
+.caretaker-profile-link:focus-visible {
+  color: var(--watermelon);
+  outline: none;
+}
+
+.caretaker-details-dialog .request-details {
+  margin-top: 20px;
+}
+
 .user-details-panel h2 {
   margin: 0;
   color: #000;
