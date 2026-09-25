@@ -366,8 +366,6 @@ function ChildProfilesPage() {
 							<div><dt>Email address</dt><dd>{caretakerDetails[selectedCaretaker]?.email || "Not available"}</dd></div>
 							<div><dt>Phone number</dt><dd>{caretakerDetails[selectedCaretaker]?.phone || "Not available"}</dd></div>
 							<div><dt>Street address</dt><dd>{caretakerDetails[selectedCaretaker]?.mailingAddress || "Not available"}</dd></div>
-							<div><dt>State</dt><dd>{caretakerDetails[selectedCaretaker]?.state || "Not available"}</dd></div>
-							<div><dt>ZIP code</dt><dd>{caretakerDetails[selectedCaretaker]?.zip || "Not available"}</dd></div>
 						</dl>
 					</section>
 				</div>
