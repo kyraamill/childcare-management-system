@@ -1034,14 +1034,15 @@ code {
   font-weight: 700;
 }
 
-.caretaker-editor-add > div {
-  display: flex;
+.caretaker-form-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
 
-.caretaker-editor-add select {
-  min-width: 0;
-  flex: 1;
+.caretaker-form-fields input {
+  width: 100%;
+  box-sizing: border-box;
   padding: 10px;
   border: 1px solid var(--border);
   border-radius: 4px;
@@ -1050,11 +1051,19 @@ code {
   font: inherit;
 }
 
+.caretaker-form-field-wide {
+  grid-column: 1 / -1;
+}
+
 .caretaker-editor-add .approve-button {
   width: auto;
   min-height: 44px;
   margin: 0;
   padding: 10px 16px;
+}
+
+.caretaker-form-fields .approve-button {
+  grid-column: 1 / -1;
 }
 
 .caretaker-editor > .cancel-button {

@@ -90,14 +90,14 @@ function ChildProfilesPage() {
 	const [searchTerm, setSearchTerm] = useState("");
 	const [selectedChild, setSelectedChild] = useState(null);
 	const [isEditingCaretakers, setIsEditingCaretakers] = useState(false);
-	const [caretakerToAdd, setCaretakerToAdd] = useState("");
+	const [caretakerForm, setCaretakerForm] = useState({ firstName: "", lastName: "", phone: "", email: "", mailingAddress: "", state: "", zip: "" });
+	const [caretakerDetails, setCaretakerDetails] = useState(caretakerDirectory);
 	const [pendingCaretakerChange, setPendingCaretakerChange] = useState(null);
 	const [removalReason, setRemovalReason] = useState("");
 	const [removalRequestStep, setRemovalRequestStep] = useState(null);
 	const [selectedCaretaker, setSelectedCaretaker] = useState(null);
 	const caretakerName = sessionStorage.getItem("caretakerDisplayName") || "Jane Doe";
 	const primaryCaretakerName = caretakerName.trim().toLowerCase();
-	const availableCaretakers = ["Maria Johnson", "David Johnson", "Rachel Lee", "Ana Martinez", "Carmen Ruiz", "Marcus Williams"];
 
 	const associatedChildren = profiles.map((child) => ({
 		...child,
@@ -135,8 +135,11 @@ function ChildProfilesPage() {
 
 	function handleAddCaretaker(event) {
 		event.preventDefault();
-		if (!caretakerToAdd) return;
-		setPendingCaretakerChange({ action: "add", caretaker: caretakerToAdd });
+		const details = Object.fromEntries(Object.entries(caretakerForm).map(([key, value]) => [key, value.trim()]));
+		if (Object.values(details).some((value) => !value)) return;
+		const caretaker = `${details.firstName} ${details.lastName}`;
+		if (selectedChild.otherCaretakers.includes(caretaker) || caretaker.toLowerCase() === caretakerName.trim().toLowerCase()) return;
+		setPendingCaretakerChange({ action: "add", caretaker, details });
 	}
 
 	function confirmCaretakerChange() {
@@ -145,8 +148,14 @@ function ChildProfilesPage() {
 			? [...selectedChild.otherCaretakers, caretaker]
 			: selectedChild.otherCaretakers.filter((name) => name !== caretaker);
 		updateCaretakers(nextCaretakers);
+		if (action === "add") setCaretakerDetails((currentDetails) => ({ ...currentDetails, [caretaker]: pendingCaretakerChange.details }));
 		setPendingCaretakerChange(null);
-		setCaretakerToAdd("");
+		setCaretakerForm({ firstName: "", lastName: "", phone: "", email: "", mailingAddress: "", state: "", zip: "" });
+	}
+
+	function handleCaretakerFieldChange(event) {
+		const { name, value } = event.target;
+		setCaretakerForm((currentForm) => ({ ...currentForm, [name]: value }));
 	}
 
 	function openRemovalRequest() {
@@ -286,13 +295,16 @@ function ChildProfilesPage() {
 									))}
 								</ul>
 								<form className="caretaker-editor-add" onSubmit={handleAddCaretaker}>
-									<label htmlFor="caretaker-to-add">Add a caretaker</label>
-									<div>
-										<select id="caretaker-to-add" value={caretakerToAdd} onChange={(event) => setCaretakerToAdd(event.target.value)}>
-											<option value="">Select a caretaker</option>
-											{availableCaretakers.filter((caretaker) => !selectedChild.otherCaretakers.includes(caretaker) && caretaker !== caretakerName).map((caretaker) => <option key={caretaker} value={caretaker}>{caretaker}</option>)}
-										</select>
-										<button className="approve-button" type="submit" disabled={!caretakerToAdd}>Add caretaker</button>
+									<label htmlFor="caretaker-first-name">Add a caretaker</label>
+									<div className="caretaker-form-fields">
+										<input id="caretaker-first-name" name="firstName" type="text" placeholder="First name" value={caretakerForm.firstName} onChange={handleCaretakerFieldChange} required />
+										<input id="caretaker-last-name" name="lastName" type="text" placeholder="Last name" value={caretakerForm.lastName} onChange={handleCaretakerFieldChange} required />
+										<input id="caretaker-phone" name="phone" type="tel" placeholder="Phone number" value={caretakerForm.phone} onChange={handleCaretakerFieldChange} required />
+										<input id="caretaker-email" name="email" type="email" placeholder="Email address" value={caretakerForm.email} onChange={handleCaretakerFieldChange} required />
+										<input id="caretaker-address" className="caretaker-form-field-wide" name="mailingAddress" type="text" placeholder="Street address" value={caretakerForm.mailingAddress} onChange={handleCaretakerFieldChange} required />
+										<input id="caretaker-state" name="state" type="text" placeholder="State" value={caretakerForm.state} onChange={handleCaretakerFieldChange} required />
+										<input id="caretaker-zip" name="zip" type="text" inputMode="numeric" placeholder="ZIP code" value={caretakerForm.zip} onChange={handleCaretakerFieldChange} required />
+										<button className="approve-button" type="submit">Add caretaker</button>
 									</div>
 								</form>
 								<button className="cancel-button" type="button" onClick={() => setIsEditingCaretakers(false)}>Done</button>
@@ -349,11 +361,13 @@ function ChildProfilesPage() {
 						<p className="eyebrow">Caretaker details</p>
 						<h2 id="caretaker-details-title">{selectedCaretaker}</h2>
 						<dl className="request-details">
-							<div><dt>First name</dt><dd>{caretakerDirectory[selectedCaretaker]?.firstName || selectedCaretaker.split(" ")[0]}</dd></div>
-							<div><dt>Last name</dt><dd>{caretakerDirectory[selectedCaretaker]?.lastName || selectedCaretaker.split(" ").slice(1).join(" ")}</dd></div>
-							<div><dt>Email address</dt><dd>{caretakerDirectory[selectedCaretaker]?.email || "Not available"}</dd></div>
-							<div><dt>Phone number</dt><dd>{caretakerDirectory[selectedCaretaker]?.phone || "Not available"}</dd></div>
-							<div><dt>Mailing address</dt><dd>{caretakerDirectory[selectedCaretaker]?.mailingAddress || "Not available"}</dd></div>
+							<div><dt>First name</dt><dd>{caretakerDetails[selectedCaretaker]?.firstName || selectedCaretaker.split(" ")[0]}</dd></div>
+							<div><dt>Last name</dt><dd>{caretakerDetails[selectedCaretaker]?.lastName || selectedCaretaker.split(" ").slice(1).join(" ")}</dd></div>
+							<div><dt>Email address</dt><dd>{caretakerDetails[selectedCaretaker]?.email || "Not available"}</dd></div>
+							<div><dt>Phone number</dt><dd>{caretakerDetails[selectedCaretaker]?.phone || "Not available"}</dd></div>
+							<div><dt>Street address</dt><dd>{caretakerDetails[selectedCaretaker]?.mailingAddress || "Not available"}</dd></div>
+							<div><dt>State</dt><dd>{caretakerDetails[selectedCaretaker]?.state || "Not available"}</dd></div>
+							<div><dt>ZIP code</dt><dd>{caretakerDetails[selectedCaretaker]?.zip || "Not available"}</dd></div>
 						</dl>
 					</section>
 				</div>
