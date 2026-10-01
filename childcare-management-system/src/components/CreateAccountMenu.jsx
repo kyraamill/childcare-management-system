@@ -124,7 +124,6 @@ export const CreateAccountMenu = ({ showCreateAccount = true, showChangePassword
         city: "",
         state: "",
         zipcode: "",
-        country: "",
     };
     const [mailingAddress, setMailingAddress] = useState(emptyAddress);
     const [oldPassword, setOldPassword] = useState("");
@@ -305,7 +304,7 @@ export const CreateAccountMenu = ({ showCreateAccount = true, showChangePassword
                                     />
                                 </div>
 
-                                <div className="form-field">
+                                <div className="form-field full-width">
                                     <label htmlFor="zipcode">Zipcode</label>
                                     <input
                                         id="zipcode"
@@ -316,32 +315,6 @@ export const CreateAccountMenu = ({ showCreateAccount = true, showChangePassword
                                         autoComplete="postal-code"
                                         required
                                     />
-                                </div>
-
-                                <div className="form-field">
-                                    <label htmlFor="country">Country</label>
-                                    <select
-                                        id="country"
-                                        name="country"
-                                        value={mailingAddress.country}
-                                        onChange={(event) => updateAddressField("country", event.target.value)}
-                                        autoComplete="country-name"
-                                        required
-                                    >
-                                        <option value="">Select a country</option>
-                                        <option value="United States">United States</option>
-                                        <option value="Canada">Canada</option>
-                                        <option value="United Kingdom">United Kingdom</option>
-                                        <option value="Australia">Australia</option>
-                                        <option value="India">India</option>
-                                        <option value="Mexico">Mexico</option>
-                                        <option value="Germany">Germany</option>
-                                        <option value="France">France</option>
-                                        <option value="Spain">Spain</option>
-                                        <option value="Japan">Japan</option>
-                                        <option value="South Korea">South Korea</option>
-                                        <option value="Brazil">Brazil</option>
-                                    </select>
                                 </div>
                             </>
                         )}

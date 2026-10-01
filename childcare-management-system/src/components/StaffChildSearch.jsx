@@ -67,7 +67,7 @@ function StaffChildSearch() {
 	}
 
 	return (
-		<main className="users-page">
+		<main className="users-page users-page--staff">
 			<StaffNavigationBar />
 			<header className="users-header">
 				<button className="back-button" type="button" onClick={() => navigate("/staff")}>

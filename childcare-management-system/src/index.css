@@ -1143,6 +1143,10 @@ code {
   min-height: 100svh;
   box-sizing: border-box;
   padding: 92px 24px 64px;
+  background: linear-gradient(135deg, #fff 0%, #fff8e5 100%);
+}
+
+.users-page--staff {
   background: #EAF4FF;
 }
 
