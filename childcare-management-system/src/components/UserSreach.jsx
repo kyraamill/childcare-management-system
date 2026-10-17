@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import NavigationBar from "./NavigationBar";
+import { usStateAbbreviations } from "../data/us-states";
 
 const users = [
 	{
@@ -48,6 +49,14 @@ function formatPhoneNumber(phone) {
 	return `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
 }
 
+function extractAddressState(address) {
+	return address.match(/,\s*([A-Z]{2})\s+\d{5}(?:-\d{4})?$/)?.[1] || "";
+}
+
+function updateAddressState(address, state) {
+	return address.replace(/,\s*[A-Z]{2}(?=\s+\d{5}(?:-\d{4})?$)/, `, ${state}`);
+}
+
 function UserSearch() {
 	const navigate = useNavigate();
 	const [userAccounts, setUserAccounts] = useState(users);
@@ -86,12 +95,20 @@ function UserSearch() {
 
 	function handleEditChange(event) {
 		const { name, value } = event.target;
-		setEditedUser((currentUser) => ({ ...currentUser, [name]: value }));
+		setEditedUser((currentUser) => {
+			if (name === "addressState") {
+				return { ...currentUser, addressState: value, mailingAddress: updateAddressState(currentUser.mailingAddress, value) };
+			}
+			if (name === "mailingAddress") {
+				return { ...currentUser, mailingAddress: value, addressState: extractAddressState(value) };
+			}
+			return { ...currentUser, [name]: value };
+		});
 		setEditErrors((currentErrors) => ({ ...currentErrors, [name]: "" }));
 	}
 
 	function startEditing() {
-		setEditedUser({ ...selectedUser, phone: formatPhoneNumber(selectedUser.phone) });
+		setEditedUser({ ...selectedUser, addressState: extractAddressState(selectedUser.mailingAddress), phone: formatPhoneNumber(selectedUser.phone) });
 		setEditErrors({});
 		setIsEditing(true);
 	}
@@ -110,6 +127,9 @@ function UserSearch() {
 		if (editedUser.accountType.toLowerCase() === "caretaker" && !editedUser.mailingAddress.trim()) {
 			nextErrors.mailingAddress = "Mailing address is required.";
 		}
+		if (editedUser.accountType.toLowerCase() === "caretaker" && !editedUser.addressState) {
+			nextErrors.addressState = "Select a state abbreviation.";
+		}
 		if (!editedUser.phone.trim()) {
 			nextErrors.phone = "Phone number is required.";
 		} else if (!phoneCharactersPattern.test(editedUser.phone.trim()) || editedUser.phone.replace(/\D/g, "").length !== 10) {
@@ -125,10 +145,11 @@ function UserSearch() {
 	}
 
 	function confirmSaveChanges() {
+		const { addressState, ...userToSave } = editedUser;
 		setUserAccounts((currentUsers) => currentUsers.map((user) => (
-			user.id === editedUser.id ? editedUser : user
+			user.id === editedUser.id ? userToSave : user
 		)));
-		setSelectedUser(editedUser);
+		setSelectedUser(userToSave);
 		setIsEditing(false);
 		setEditErrors({});
 		setShowSaveConfirmation(false);
@@ -202,7 +223,10 @@ function UserSearch() {
 									<label>Last name<span className="user-readonly-value">{editedUser.lastName}</span></label>
 									<label>Username<span className="user-readonly-value">{editedUser.username}</span></label>
 									<label>Email address *<input name="email" type="email" value={editedUser.email} onChange={handleEditChange} required aria-invalid={Boolean(editErrors.email)} aria-describedby={editErrors.email ? "email-error" : undefined} />{editErrors.email && <span id="email-error" className="edit-field-error">{editErrors.email}</span>}</label>
-									{editedUser.accountType.toLowerCase() === "caretaker" && <label>Mailing address *<input name="mailingAddress" value={editedUser.mailingAddress} onChange={handleEditChange} required aria-invalid={Boolean(editErrors.mailingAddress)} aria-describedby={editErrors.mailingAddress ? "mailing-address-error" : undefined} />{editErrors.mailingAddress && <span id="mailing-address-error" className="edit-field-error">{editErrors.mailingAddress}</span>}</label>}
+									{editedUser.accountType.toLowerCase() === "caretaker" && <>
+										<label>Mailing address *<input name="mailingAddress" value={editedUser.mailingAddress} onChange={handleEditChange} required aria-invalid={Boolean(editErrors.mailingAddress)} aria-describedby={editErrors.mailingAddress ? "mailing-address-error" : undefined} />{editErrors.mailingAddress && <span id="mailing-address-error" className="edit-field-error">{editErrors.mailingAddress}</span>}</label>
+										<label>State *<select name="addressState" value={editedUser.addressState || ""} onChange={handleEditChange} required aria-invalid={Boolean(editErrors.addressState)} aria-describedby={editErrors.addressState ? "address-state-error" : undefined}><option value="">Select state</option>{usStateAbbreviations.map((state) => <option key={state} value={state}>{state}</option>)}</select>{editErrors.addressState && <span id="address-state-error" className="edit-field-error">{editErrors.addressState}</span>}</label>
+									</>}
 									<label>Phone number *<input name="phone" type="tel" value={editedUser.phone} onChange={handleEditChange} required placeholder="(###)###-####" aria-invalid={Boolean(editErrors.phone)} aria-describedby={editErrors.phone ? "phone-error" : undefined} />{editErrors.phone && <span id="phone-error" className="edit-field-error">{editErrors.phone}</span>}</label>
 									<label>Account Type<span className="user-readonly-value">{editedUser.accountType}</span></label>
 								</div>

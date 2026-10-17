@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { usStateAbbreviations } from "../data/us-states";
 import { Button, Modal } from "react-bootstrap";
 
 export function ChangePasswordDialog({ show, onClose }) {
@@ -293,15 +294,17 @@ export const CreateAccountMenu = ({ showCreateAccount = true, showChangePassword
 
                                 <div className="form-field">
                                     <label htmlFor="state">State</label>
-                                    <input
+                                    <select
                                         id="state"
                                         name="state"
-                                        type="text"
                                         value={mailingAddress.state}
                                         onChange={(event) => updateAddressField("state", event.target.value)}
                                         autoComplete="address-level1"
                                         required
-                                    />
+                                    >
+                                        <option value="">Select state</option>
+                                        {usStateAbbreviations.map((state) => <option key={state} value={state}>{state}</option>)}
+                                    </select>
                                 </div>
 
                                 <div className="form-field full-width">

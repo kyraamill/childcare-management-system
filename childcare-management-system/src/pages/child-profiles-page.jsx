@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { usStateAbbreviations } from "../data/us-states";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import CaretakerNavigationBar from "../components/CaretakerNavigationBar";
 
@@ -302,7 +303,10 @@ function ChildProfilesPage() {
 										<input id="caretaker-phone" name="phone" type="tel" placeholder="Phone number" value={caretakerForm.phone} onChange={handleCaretakerFieldChange} required />
 										<input id="caretaker-email" name="email" type="email" placeholder="Email address" value={caretakerForm.email} onChange={handleCaretakerFieldChange} required />
 										<input id="caretaker-address" className="caretaker-form-field-wide" name="mailingAddress" type="text" placeholder="Street address" value={caretakerForm.mailingAddress} onChange={handleCaretakerFieldChange} required />
-										<input id="caretaker-state" name="state" type="text" placeholder="State" value={caretakerForm.state} onChange={handleCaretakerFieldChange} required />
+										<select id="caretaker-state" name="state" value={caretakerForm.state} onChange={handleCaretakerFieldChange} required>
+											<option value="">Select state</option>
+											{usStateAbbreviations.map((state) => <option key={state} value={state}>{state}</option>)}
+										</select>
 										<input id="caretaker-zip" name="zip" type="text" inputMode="numeric" placeholder="ZIP code" value={caretakerForm.zip} onChange={handleCaretakerFieldChange} required />
 										<button className="approve-button" type="submit">Add caretaker</button>
 									</div>
