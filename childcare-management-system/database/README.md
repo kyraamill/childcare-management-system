@@ -18,6 +18,7 @@
 10. Verify data was populated to tables by selecting rows
 
 ## MYSQL UPDATES
-1. Export table structure information to file named **schema.sql**
-2. Export data information to file named **seed.sql**
-3. Delete previous schema and seed files, replace with new ones
+1. Create new schema, example name **"childcare-management-system-V2"**
+2. Export table structure information to file named **schema.sql**
+3. Export data information to file named **seed.sql**
+4. Delete previous schema and seed files, replace with new ones
