@@ -17,7 +17,7 @@ INSERT INTO `logincredentials` (`Username`, `Email`, `Password`, `Role`) VALUES
 ('SaraK09', 'Sara.Kim@gmail.com',   'Staff5678', 'Staff');
 
 -- ------------------------------------------------------------
--- 2FA Verification Sample Data
+-- 2FA Verification Codes
 -- ------------------------------------------------------------
 INSERT INTO `twofactorcodes` (`Username`, `VerificationCode`, `ExpiresAt`, `IsUsed`) VALUES
 ('JaneD03', '849201', DATE_ADD(NOW(), INTERVAL 10 MINUTE), FALSE),
@@ -80,13 +80,13 @@ INSERT INTO `attendancerecord`
 ('Lucas', 'Perez', '2026-10-20 08:30:00', NULL,                  'Present',   'Mark', 'Perez', NULL,    NULL,    NULL,    NULL,    NULL,    NULL,    'JohnD03');
 
 -- ------------------------------------------------------------
--- Payments
+-- Payments (Includes DueDate)
 -- ------------------------------------------------------------
 INSERT INTO `paymentrecords`
-(`ChildFirstName`, `ChildLastName`, `AmountDue`, `AmountPaid`, `Status`, `RecordedAt`, `PaidAt`) VALUES
-('Emma',  'Doe',   250.00, 250.00, 'Paid',    '2026-10-01 09:00:00', '2026-10-03 12:30:00'),
-('Noah',  'Doe',   250.00, 100.00, 'Partial', '2026-10-01 09:00:00', '2026-10-05 10:15:00'),
-('Lucas', 'Perez', 275.00,   0.00, 'Pending', '2026-10-01 09:00:00', NULL);
+(`ChildFirstName`, `ChildLastName`, `AmountDue`, `AmountPaid`, `DueDate`, `Status`, `RecordedAt`, `PaidAt`) VALUES
+('Emma',  'Doe',   250.00, 250.00, '2026-10-05', 'Paid',    '2026-10-01 09:00:00', '2026-10-03 12:30:00'),
+('Noah',  'Doe',   250.00, 100.00, '2026-10-05', 'Partial', '2026-10-01 09:00:00', '2026-10-05 10:15:00'),
+('Lucas', 'Perez', 275.00,   0.00, '2026-10-15', 'Pending', '2026-10-01 09:00:00', NULL);
 
 -- ------------------------------------------------------------
 -- Pending user requests

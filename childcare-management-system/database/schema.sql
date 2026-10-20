@@ -29,7 +29,6 @@ SET FOREIGN_KEY_CHECKS = 1;
 
 -- ------------------------------------------------------------
 -- Login accounts (staff, caretakers, admin)
--- CHANGE: Password widened to VARCHAR(255) for password hashing
 -- ------------------------------------------------------------
 CREATE TABLE `logincredentials` (
   `Username` varchar(50) NOT NULL,
@@ -42,7 +41,6 @@ CREATE TABLE `logincredentials` (
 
 -- ------------------------------------------------------------
 -- Two-Factor Authentication Codes
--- Store verification codes and expiry times for user logins
 -- ------------------------------------------------------------
 CREATE TABLE `twofactorcodes` (
   `Username` varchar(50) NOT NULL,
@@ -158,11 +156,6 @@ CREATE TABLE `attendancerecord` (
   PRIMARY KEY (`AttendanceID`),
   KEY `idx_attendance_child` (`ChildFirstName`,`ChildLastName`),
   KEY `idx_attendance_dropoff` (`DropOffTime`),
-  KEY `fk_attendance_dropoff_primary_idx` (`DropOffPrimaryCaretakerFirstName`,`DropOffPrimaryCaretakerLastName`),
-  KEY `fk_attendance_dropoff_secondary_idx` (`DropOffSecondaryCaretakerFirstName`,`DropOffSecondaryCaretakerLastName`),
-  KEY `fk_attendance_pickup_primary_idx` (`PickUpPrimaryCaretakerFirstName`,`PickUpPrimaryCaretakerLastName`),
-  KEY `fk_attendance_pickup_secondary_idx` (`PickUpSecondaryCaretakerFirstName`,`PickUpSecondaryCaretakerLastName`),
-  KEY `fk_attendance_staff_idx` (`StaffUsername`),
   CONSTRAINT `fk_attendance_child` FOREIGN KEY (`ChildFirstName`, `ChildLastName`) REFERENCES `childrecords` (`FirstName`, `LastName`),
   CONSTRAINT `fk_attendance_dropoff_primary` FOREIGN KEY (`DropOffPrimaryCaretakerFirstName`, `DropOffPrimaryCaretakerLastName`) REFERENCES `primarycaretakerrecord` (`FirstName`, `LastName`),
   CONSTRAINT `fk_attendance_dropoff_secondary` FOREIGN KEY (`DropOffSecondaryCaretakerFirstName`, `DropOffSecondaryCaretakerLastName`) REFERENCES `secondarycaretakerrecord` (`FirstName`, `LastName`),
@@ -172,7 +165,7 @@ CREATE TABLE `attendancerecord` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- ------------------------------------------------------------
--- Payments
+-- Payments (Includes DueDate to support cross-checking)
 -- ------------------------------------------------------------
 CREATE TABLE `paymentrecords` (
   `PaymentID` int NOT NULL AUTO_INCREMENT,
@@ -180,6 +173,7 @@ CREATE TABLE `paymentrecords` (
   `ChildLastName` varchar(50) NOT NULL,
   `AmountDue` decimal(8,2) NOT NULL,
   `AmountPaid` decimal(8,2) NOT NULL DEFAULT 0.00,
+  `DueDate` date NOT NULL,
   `Status` varchar(20) NOT NULL DEFAULT 'Pending',
   `RecordedAt` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `PaidAt` datetime DEFAULT NULL,
@@ -237,7 +231,6 @@ CREATE TABLE `childrequests` (
   `RequestType` ENUM('Add', 'Removal') NOT NULL,
   `RemovalReason` varchar(10000) DEFAULT NULL,
   PRIMARY KEY (`FirstName`,`LastName`),
-  KEY `LastName_idx` (`LastName`),
   KEY `fk_childrequest_primarycaretaker_idx` (`PrimaryCaretakerFirstName`,`PrimaryCaretakerLastName`),
   CONSTRAINT `fk_childrequest_primarycaretaker` FOREIGN KEY (`PrimaryCaretakerFirstName`, `PrimaryCaretakerLastName`) REFERENCES `primarycaretakerrecord` (`FirstName`, `LastName`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
