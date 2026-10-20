@@ -28,24 +28,24 @@ USE childcare_test;
 SELECT * FROM logincredentials;
 
 -- ACTION: caretaker Jane Doe logs in with the correct password
-SELECT l.Username, 'Staff' AS Role
-FROM logincredentials l
-JOIN staffrecords s ON s.Username = l.Username
-WHERE l.Username = 'JaneD03' AND l.Password = 'Care1234' AND s.ArchivedStatus = 'Active'
-UNION
-SELECT l.Username, 'Caretaker'
+SELECT l.Username, l.Role
 FROM logincredentials l
 JOIN primarycaretakerrecord p ON p.Username = l.Username
-WHERE l.Username = 'JaneD03' AND l.Password = 'Care1234' AND p.ArchivedStatus = 'Active';
+WHERE l.Username = 'JaneD03' AND l.Password = 'Care1234' AND p.ArchivedStatus = 'Active'
+UNION
+SELECT l.Username, l.Role
+FROM logincredentials l
+JOIN staffrecords s ON s.Username = l.Username
+WHERE l.Username = 'JaneD03' AND l.Password = 'Care1234' AND s.ArchivedStatus = 'Active';
 -- Expected: 1 row (JaneD03, Caretaker)
 
 -- Staff version of the same check
-SELECT l.Username, 'Staff' AS Role
+SELECT l.Username, l.Role
 FROM logincredentials l
 JOIN staffrecords s ON s.Username = l.Username
 WHERE l.Username = 'JohnD03' AND l.Password = 'Staff1234' AND s.ArchivedStatus = 'Active'
 UNION
-SELECT l.Username, 'Caretaker'
+SELECT l.Username, l.Role
 FROM logincredentials l
 JOIN primarycaretakerrecord p ON p.Username = l.Username
 WHERE l.Username = 'JohnD03' AND l.Password = 'Staff1234' AND p.ArchivedStatus = 'Active';
@@ -58,15 +58,15 @@ WHERE l.Username = 'JohnD03' AND l.Password = 'Staff1234' AND p.ArchivedStatus =
 -- ============================================================
 
 -- ACTION: Jane Doe with a WRONG password
-SELECT l.Username, 'Staff' AS Role
-FROM logincredentials l
-JOIN staffrecords s ON s.Username = l.Username
-WHERE l.Username = 'JaneD03' AND l.Password = 'WrongPass99' AND s.ArchivedStatus = 'Active'
-UNION
-SELECT l.Username, 'Caretaker'
+SELECT l.Username, l.Role
 FROM logincredentials l
 JOIN primarycaretakerrecord p ON p.Username = l.Username
-WHERE l.Username = 'JaneD03' AND l.Password = 'WrongPass99' AND p.ArchivedStatus = 'Active';
+WHERE l.Username = 'JaneD03' AND l.Password = 'WrongPass99' AND p.ArchivedStatus = 'Active'
+UNION
+SELECT l.Username, l.Role
+FROM logincredentials l
+JOIN staffrecords s ON s.Username = l.Username
+WHERE l.Username = 'JaneD03' AND l.Password = 'WrongPass99' AND s.ArchivedStatus = 'Active';
 -- Expected: 0 rows (empty result)
 
 
@@ -82,8 +82,8 @@ SELECT * FROM logincredentials;
 SELECT * FROM primarycaretakerrecord;
 
 -- ACTION (run these four statements together, in this order)
-INSERT INTO logincredentials (Username, Email, Password)
-VALUES ('PriyaN05', 'Priya.Nair@gmail.com', 'Care9012');
+INSERT INTO logincredentials (Username, Email, Password, Role)
+VALUES ('PriyaN05', 'Priya.Nair@gmail.com', 'Care9012', 'Caretaker');
 
 INSERT INTO primarycaretakerrecord
   (FirstName, LastName, Email, PhoneNumber, AddressLine1, AddressLine2, City, State, ZipCode, Username)
@@ -262,7 +262,7 @@ SELECT FirstName, LastName, ArchivedStatus FROM secondarycaretakerrecord;
 -- ============================================================
 -- 12. ADD A NEW ATTENDANCE ENTRY (DROP-OFF)
 --     Mia Perez is dropped off by her father; Staff12 records it.
---     PickUpTime stays NULL until she is collected.
+--     PickUpTime and pick-up caretaker columns stay NULL until collected.
 -- ============================================================
 
 -- BEFORE
@@ -271,7 +271,7 @@ SELECT * FROM attendancerecord;
 -- ACTION
 INSERT INTO attendancerecord
   (ChildFirstName, ChildLastName, DropOffTime, Status,
-   PrimaryCaretakerFirstName, PrimaryCaretakerLastName, StaffUsername)
+   DropOffPrimaryCaretakerFirstName, DropOffPrimaryCaretakerLastName, StaffUsername)
 VALUES
   ('Mia', 'Perez', NOW(), 'Present', 'Mark', 'Perez', 'Staff12');
 
@@ -281,21 +281,28 @@ SELECT * FROM attendancerecord;
 
 -- ============================================================
 -- 13. MODIFY ATTENDANCE ENTRY (PICK-UP)
---     Lucas Perez is picked up. Check his AttendanceID in the
---     BEFORE output (it is 4 on a fresh seed).
+--     Lucas Perez is picked up by his secondary caretaker Robert Perez.
+--     Check his AttendanceID in the BEFORE output (it is 4 on a fresh seed).
 -- ============================================================
 
 -- BEFORE
-SELECT AttendanceID, ChildFirstName, ChildLastName, DropOffTime, PickUpTime, Status
+SELECT AttendanceID, ChildFirstName, ChildLastName, DropOffTime, PickUpTime, Status,
+       DropOffPrimaryCaretakerFirstName, DropOffPrimaryCaretakerLastName,
+       PickUpSecondaryCaretakerFirstName, PickUpSecondaryCaretakerLastName
 FROM attendancerecord WHERE ChildFirstName = 'Lucas' AND ChildLastName = 'Perez';
 
 -- ACTION
 UPDATE attendancerecord
-SET PickUpTime = NOW(), Status = 'Picked Up'
+SET PickUpTime = NOW(), 
+    Status = 'Picked Up',
+    PickUpSecondaryCaretakerFirstName = 'Robert',
+    PickUpSecondaryCaretakerLastName = 'Perez'
 WHERE AttendanceID = 4;
 
 -- AFTER
-SELECT AttendanceID, ChildFirstName, ChildLastName, DropOffTime, PickUpTime, Status
+SELECT AttendanceID, ChildFirstName, ChildLastName, DropOffTime, PickUpTime, Status,
+       DropOffPrimaryCaretakerFirstName, DropOffPrimaryCaretakerLastName,
+       PickUpSecondaryCaretakerFirstName, PickUpSecondaryCaretakerLastName
 FROM attendancerecord WHERE ChildFirstName = 'Lucas' AND ChildLastName = 'Perez';
 
 

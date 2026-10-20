@@ -22,24 +22,39 @@ DROP TABLE IF EXISTS `removechildrequestsqueue`;
 DROP TABLE IF EXISTS `removeuserrequestsqueue`;
 DROP TABLE IF EXISTS `secondarycaretakerrecord`;
 DROP TABLE IF EXISTS `staffrecords`;
+DROP TABLE IF EXISTS `twofactorcodes`;
 DROP TABLE IF EXISTS `userrequests`;
 
 SET FOREIGN_KEY_CHECKS = 1;
 
 -- ------------------------------------------------------------
 -- Login accounts (staff, caretakers, admin)
+-- CHANGE: Password widened to VARCHAR(255) for password hashing
 -- ------------------------------------------------------------
 CREATE TABLE `logincredentials` (
   `Username` varchar(50) NOT NULL,
   `Email` varchar(254) NOT NULL,
-  `Password` varchar(45) NOT NULL,
+  `Password` varchar(255) NOT NULL,
+  `Role` ENUM('Admin', 'Staff', 'Caretaker') NOT NULL,
   PRIMARY KEY (`Username`),
   UNIQUE KEY `Email_UNIQUE` (`Email`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- ------------------------------------------------------------
+-- Two-Factor Authentication Codes
+-- Store verification codes and expiry times for user logins
+-- ------------------------------------------------------------
+CREATE TABLE `twofactorcodes` (
+  `Username` varchar(50) NOT NULL,
+  `VerificationCode` varchar(10) NOT NULL,
+  `ExpiresAt` datetime NOT NULL,
+  `IsUsed` boolean NOT NULL DEFAULT FALSE,
+  PRIMARY KEY (`Username`,`VerificationCode`),
+  CONSTRAINT `fk_2fa_login` FOREIGN KEY (`Username`) REFERENCES `logincredentials` (`Username`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- ------------------------------------------------------------
 -- Staff
--- CHANGE: added ArchivedStatus so removing a user is an UPDATE
 -- ------------------------------------------------------------
 CREATE TABLE `staffrecords` (
   `FirstName` varchar(50) NOT NULL,
@@ -55,7 +70,6 @@ CREATE TABLE `staffrecords` (
 
 -- ------------------------------------------------------------
 -- Primary caretakers
--- CHANGE: added ArchivedStatus
 -- ------------------------------------------------------------
 CREATE TABLE `primarycaretakerrecord` (
   `FirstName` varchar(50) NOT NULL,
@@ -124,11 +138,6 @@ CREATE TABLE `childtosecondarycaretaker` (
 
 -- ------------------------------------------------------------
 -- Attendance
--- CHANGE: old key (child name) allowed only ONE row per child ever.
---   Now: AttendanceID auto-increment key, so a child gets one row
---   per visit. The single Timestamp is split into DropOffTime and
---   PickUpTime (NULL until pick-up). RecordType replaced by Status.
---   The caretaker columns record who is handling that visit.
 -- ------------------------------------------------------------
 CREATE TABLE `attendancerecord` (
   `AttendanceID` int NOT NULL AUTO_INCREMENT,
@@ -137,29 +146,33 @@ CREATE TABLE `attendancerecord` (
   `DropOffTime` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `PickUpTime` datetime DEFAULT NULL,
   `Status` varchar(45) NOT NULL DEFAULT 'Present',
-  `PrimaryCaretakerFirstName` varchar(50) DEFAULT NULL,
-  `PrimaryCaretakerLastName` varchar(50) DEFAULT NULL,
-  `SecondaryCaretakerFirstName` varchar(50) DEFAULT NULL,
-  `SecondaryCaretakerLastName` varchar(50) DEFAULT NULL,
+  `DropOffPrimaryCaretakerFirstName` varchar(50) DEFAULT NULL,
+  `DropOffPrimaryCaretakerLastName` varchar(50) DEFAULT NULL,
+  `DropOffSecondaryCaretakerFirstName` varchar(50) DEFAULT NULL,
+  `DropOffSecondaryCaretakerLastName` varchar(50) DEFAULT NULL,
+  `PickUpPrimaryCaretakerFirstName` varchar(50) DEFAULT NULL,
+  `PickUpPrimaryCaretakerLastName` varchar(50) DEFAULT NULL,
+  `PickUpSecondaryCaretakerFirstName` varchar(50) DEFAULT NULL,
+  `PickUpSecondaryCaretakerLastName` varchar(50) DEFAULT NULL,
   `StaffUsername` varchar(50) NOT NULL,
   PRIMARY KEY (`AttendanceID`),
   KEY `idx_attendance_child` (`ChildFirstName`,`ChildLastName`),
   KEY `idx_attendance_dropoff` (`DropOffTime`),
-  KEY `fk_attendance_primary_idx` (`PrimaryCaretakerFirstName`,`PrimaryCaretakerLastName`),
-  KEY `fk_attendance_secondary_idx` (`SecondaryCaretakerFirstName`,`SecondaryCaretakerLastName`),
+  KEY `fk_attendance_dropoff_primary_idx` (`DropOffPrimaryCaretakerFirstName`,`DropOffPrimaryCaretakerLastName`),
+  KEY `fk_attendance_dropoff_secondary_idx` (`DropOffSecondaryCaretakerFirstName`,`DropOffSecondaryCaretakerLastName`),
+  KEY `fk_attendance_pickup_primary_idx` (`PickUpPrimaryCaretakerFirstName`,`PickUpPrimaryCaretakerLastName`),
+  KEY `fk_attendance_pickup_secondary_idx` (`PickUpSecondaryCaretakerFirstName`,`PickUpSecondaryCaretakerLastName`),
   KEY `fk_attendance_staff_idx` (`StaffUsername`),
   CONSTRAINT `fk_attendance_child` FOREIGN KEY (`ChildFirstName`, `ChildLastName`) REFERENCES `childrecords` (`FirstName`, `LastName`),
-  CONSTRAINT `fk_attendance_primary` FOREIGN KEY (`PrimaryCaretakerFirstName`, `PrimaryCaretakerLastName`) REFERENCES `primarycaretakerrecord` (`FirstName`, `LastName`),
-  CONSTRAINT `fk_attendance_secondary` FOREIGN KEY (`SecondaryCaretakerFirstName`, `SecondaryCaretakerLastName`) REFERENCES `secondarycaretakerrecord` (`FirstName`, `LastName`),
+  CONSTRAINT `fk_attendance_dropoff_primary` FOREIGN KEY (`DropOffPrimaryCaretakerFirstName`, `DropOffPrimaryCaretakerLastName`) REFERENCES `primarycaretakerrecord` (`FirstName`, `LastName`),
+  CONSTRAINT `fk_attendance_dropoff_secondary` FOREIGN KEY (`DropOffSecondaryCaretakerFirstName`, `DropOffSecondaryCaretakerLastName`) REFERENCES `secondarycaretakerrecord` (`FirstName`, `LastName`),
+  CONSTRAINT `fk_attendance_pickup_primary` FOREIGN KEY (`PickUpPrimaryCaretakerFirstName`, `PickUpPrimaryCaretakerLastName`) REFERENCES `primarycaretakerrecord` (`FirstName`, `LastName`),
+  CONSTRAINT `fk_attendance_pickup_secondary` FOREIGN KEY (`PickUpSecondaryCaretakerFirstName`, `PickUpSecondaryCaretakerLastName`) REFERENCES `secondarycaretakerrecord` (`FirstName`, `LastName`),
   CONSTRAINT `fk_attendance_staff` FOREIGN KEY (`StaffUsername`) REFERENCES `staffrecords` (`Username`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- ------------------------------------------------------------
 -- Payments
--- CHANGE: a record can now exist before it is paid.
---   AmountDue = what is owed, AmountPaid = running total paid
---   (default 0), Status = Pending / Partial / Paid, PaidAt = last
---   payment time (NULL until something is paid). PaymentID is the key.
 -- ------------------------------------------------------------
 CREATE TABLE `paymentrecords` (
   `PaymentID` int NOT NULL AUTO_INCREMENT,
@@ -189,6 +202,7 @@ CREATE TABLE `userrequests` (
   `State` varchar(50) DEFAULT NULL,
   `ZipCode` varchar(45) DEFAULT NULL,
   `AccountType` varchar(50) NOT NULL,
+  `RequestType` ENUM('Add', 'Removal') NOT NULL,
   `RemovalReason` text,
   PRIMARY KEY (`LastName`,`FirstName`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
@@ -220,6 +234,7 @@ CREATE TABLE `childrequests` (
   `PrimaryCaretakerLastName` varchar(50) NOT NULL,
   `MedicationInfo` text,
   `Group` varchar(50) DEFAULT NULL,
+  `RequestType` ENUM('Add', 'Removal') NOT NULL,
   `RemovalReason` varchar(10000) DEFAULT NULL,
   PRIMARY KEY (`FirstName`,`LastName`),
   KEY `LastName_idx` (`LastName`),

@@ -1,22 +1,27 @@
 -- ============================================================
 -- Child Care Management System - seed.sql (Assignment 5)
--- Run AFTER schema.sql. schema.sql recreates empty tables, so
--- re-run schema.sql first if you want to run this file again.
--- Rows are inserted in foreign-key order.
+-- Run AFTER schema.sql.
 -- ============================================================
 
 USE childcare_test;
 
 -- ------------------------------------------------------------
--- Logins (Admin12 is the admin; no record table needed for it)
+-- Logins
 -- ------------------------------------------------------------
-INSERT INTO `logincredentials` (`Username`, `Email`, `Password`) VALUES
-('Admin12', 'Admin@gmail.com',      'Admin1234'),
-('JaneD03', 'Jane.Doe@gmail.com',   'Care1234'),
-('JohnD03', 'John.Doe@yahoo.com',   'Staff1234'),
-('Staff12', 'Staff@gmail.com',      'Staff1234'),
-('MarkP01', 'Mark.Perez@gmail.com', 'Care5678'),
-('SaraK09', 'Sara.Kim@gmail.com',   'Staff5678');
+INSERT INTO `logincredentials` (`Username`, `Email`, `Password`, `Role`) VALUES
+('Admin12', 'Admin@gmail.com',      'Admin1234', 'Admin'),
+('JaneD03', 'Jane.Doe@gmail.com',   'Care1234',  'Caretaker'),
+('JohnD03', 'John.Doe@yahoo.com',   'Staff1234', 'Staff'),
+('Staff12', 'Staff@gmail.com',      'Staff1234', 'Staff'),
+('MarkP01', 'Mark.Perez@gmail.com', 'Care5678',  'Caretaker'),
+('SaraK09', 'Sara.Kim@gmail.com',   'Staff5678', 'Staff');
+
+-- ------------------------------------------------------------
+-- 2FA Verification Sample Data
+-- ------------------------------------------------------------
+INSERT INTO `twofactorcodes` (`Username`, `VerificationCode`, `ExpiresAt`, `IsUsed`) VALUES
+('JaneD03', '849201', DATE_ADD(NOW(), INTERVAL 10 MINUTE), FALSE),
+('JohnD03', '123456', DATE_ADD(NOW(), INTERVAL -5 MINUTE), TRUE);
 
 -- ------------------------------------------------------------
 -- Staff
@@ -61,21 +66,21 @@ INSERT INTO `childtosecondarycaretaker`
 ('Lucas', 'Perez', 'Robert', 'Perez');
 
 -- ------------------------------------------------------------
--- Attendance (AttendanceID is auto-generated)
--- Lucas has no pick-up yet, so you can demo the pick-up UPDATE on him.
+-- Attendance
 -- ------------------------------------------------------------
 INSERT INTO `attendancerecord`
 (`ChildFirstName`, `ChildLastName`, `DropOffTime`, `PickUpTime`, `Status`,
- `PrimaryCaretakerFirstName`, `PrimaryCaretakerLastName`,
- `SecondaryCaretakerFirstName`, `SecondaryCaretakerLastName`, `StaffUsername`) VALUES
-('Emma',  'Doe',   '2026-10-19 08:05:00', '2026-10-19 17:10:00', 'Picked Up', 'Jane', 'Doe',   NULL,    NULL,    'Staff12'),
-('Noah',  'Doe',   '2026-10-19 08:10:00', '2026-10-19 16:45:00', 'Picked Up', NULL,   NULL,    'Alice', 'Smith', 'JohnD03'),
-('Emma',  'Doe',   '2026-10-20 08:00:00', NULL,                  'Present',   'Jane', 'Doe',   NULL,    NULL,    'Staff12'),
-('Lucas', 'Perez', '2026-10-20 08:30:00', NULL,                  'Present',   'Mark', 'Perez', NULL,    NULL,    'JohnD03');
+ `DropOffPrimaryCaretakerFirstName`, `DropOffPrimaryCaretakerLastName`,
+ `DropOffSecondaryCaretakerFirstName`, `DropOffSecondaryCaretakerLastName`,
+ `PickUpPrimaryCaretakerFirstName`, `PickUpPrimaryCaretakerLastName`,
+ `PickUpSecondaryCaretakerFirstName`, `PickUpSecondaryCaretakerLastName`, `StaffUsername`) VALUES
+('Emma',  'Doe',   '2026-10-19 08:05:00', '2026-10-19 17:10:00', 'Picked Up', 'Jane', 'Doe',   NULL,    NULL,    'Jane', 'Doe',   NULL,    NULL,    'Staff12'),
+('Noah',  'Doe',   '2026-10-19 08:10:00', '2026-10-19 16:45:00', 'Picked Up', NULL,   NULL,    'Alice', 'Smith', NULL,    NULL,    'Alice', 'Smith', 'JohnD03'),
+('Emma',  'Doe',   '2026-10-20 08:00:00', NULL,                  'Present',   'Jane', 'Doe',   NULL,    NULL,    NULL,    NULL,    NULL,    NULL,    'Staff12'),
+('Lucas', 'Perez', '2026-10-20 08:30:00', NULL,                  'Present',   'Mark', 'Perez', NULL,    NULL,    NULL,    NULL,    NULL,    NULL,    'JohnD03');
 
 -- ------------------------------------------------------------
--- Payments (PaymentID is auto-generated)
--- One Paid, one Partial, one Pending, so every state is visible.
+-- Payments
 -- ------------------------------------------------------------
 INSERT INTO `paymentrecords`
 (`ChildFirstName`, `ChildLastName`, `AmountDue`, `AmountPaid`, `Status`, `RecordedAt`, `PaidAt`) VALUES
@@ -84,14 +89,13 @@ INSERT INTO `paymentrecords`
 ('Lucas', 'Perez', 275.00,   0.00, 'Pending', '2026-10-01 09:00:00', NULL);
 
 -- ------------------------------------------------------------
--- Pending user requests (parents of the queue tables below)
--- Priya and David want accounts; Sara Kim has a removal request.
+-- Pending user requests
 -- ------------------------------------------------------------
 INSERT INTO `userrequests`
-(`FirstName`, `LastName`, `Email`, `PhoneNumber`, `AddressLine1`, `AddressLine2`, `City`, `State`, `ZipCode`, `AccountType`, `RemovalReason`) VALUES
-('Priya', 'Nair',  'Priya.Nair@gmail.com',  '4695550133', '77 Willow Creek Ln', NULL, 'PLANO',  'TX', '75024', 'Caretaker', NULL),
-('David', 'Lopez', 'David.Lopez@gmail.com', '9725550166', NULL,                 NULL, NULL,     NULL, NULL,    'Staff',     NULL),
-('Sara',  'Kim',   'Sara.Kim@gmail.com',    '2145550188', NULL,                 NULL, NULL,     NULL, NULL,    'Staff',     'Resigned from position');
+(`FirstName`, `LastName`, `Email`, `PhoneNumber`, `AddressLine1`, `AddressLine2`, `City`, `State`, `ZipCode`, `AccountType`, `RequestType`, `RemovalReason`) VALUES
+('Priya', 'Nair',  'Priya.Nair@gmail.com',  '4695550133', '77 Willow Creek Ln', NULL,     'PLANO',  'TX', '75024', 'Caretaker', 'Add',     NULL),
+('David', 'Lopez', 'David.Lopez@gmail.com', '9725550166', '500 Maple Park Dr',  'Suite 200', 'DALLAS', 'TX', '75201', 'Staff',     'Add',     NULL),
+('Sara',  'Kim',   'Sara.Kim@gmail.com',    '2145550188', '1200 San Jacinto Blvd', NULL, 'AUSTIN', 'TX', '78701', 'Staff',     'Removal', 'Resigned from position');
 
 INSERT INTO `adduserrequestsqueue` (`FirstName`, `LastName`, `AddedAt`) VALUES
 ('Priya', 'Nair',  '2026-10-18 10:00:00.000000'),
@@ -102,12 +106,11 @@ INSERT INTO `removeuserrequestsqueue` (`FirstName`, `LastName`, `AddedAt`) VALUE
 
 -- ------------------------------------------------------------
 -- Pending child requests
--- Mia Perez = request to add; Noah Doe = request to remove.
 -- ------------------------------------------------------------
 INSERT INTO `childrequests`
-(`FirstName`, `LastName`, `DateOfBirth`, `PrimaryCaretakerFirstName`, `PrimaryCaretakerLastName`, `MedicationInfo`, `Group`, `RemovalReason`) VALUES
-('Mia',  'Perez', '2023-01-09', 'Mark', 'Perez', NULL,                       'Ladybugs',   NULL),
-('Noah', 'Doe',   '2022-07-02', 'Jane', 'Doe',   'Asthma inhaler as needed', 'Sunflowers', 'Family relocating');
+(`FirstName`, `LastName`, `DateOfBirth`, `PrimaryCaretakerFirstName`, `PrimaryCaretakerLastName`, `MedicationInfo`, `Group`, `RequestType`, `RemovalReason`) VALUES
+('Mia',  'Perez', '2023-01-09', 'Mark', 'Perez', NULL,                       'Ladybugs',   'Add',     NULL),
+('Noah', 'Doe',   '2022-07-02', 'Jane', 'Doe',   'Asthma inhaler as needed', 'Sunflowers', 'Removal', 'Family relocating');
 
 INSERT INTO `addchildrequestsqueue` (`FirstName`, `LastName`, `AddedAt`) VALUES
 ('Mia', 'Perez', '2026-10-18 11:00:00.000000');
