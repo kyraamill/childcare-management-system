@@ -1,6 +1,7 @@
 import { useState } from "react";
 import StaffNavigationBar from "../components/StaffNavigationBar";
 import StaffBackButton from "../components/StaffBackButton";
+import MedicationList from "../components/MedicationList";
 
 const initialAdmissionRequests = [
 	{
@@ -10,7 +11,7 @@ const initialAdmissionRequests = [
 		primaryCaretakerFirstName: "Maria",
 		primaryCaretakerLastName: "Johnson",
 		dateOfBirth: "2021-04-15",
-		medication: "None",
+		medications: [],
 		group: "Bluebirds",
 		otherCaretakers: ["David Johnson", "Sofia Johnson"],
 		status: "Pending review",
@@ -22,7 +23,13 @@ const initialAdmissionRequests = [
 		primaryCaretakerFirstName: "Tanya",
 		primaryCaretakerLastName: "Williams",
 		dateOfBirth: "2020-11-09",
-		medication: "Cetirizine once daily",
+		medications: [{
+			id: "cetirizine",
+			name: "Cetirizine",
+			dosage: "As prescribed",
+			directions: "Once daily",
+			notes: "",
+		}],
 		group: "Bluebirds",
 		otherCaretakers: ["Marcus Williams"],
 		status: "Pending review",
@@ -83,8 +90,8 @@ function StaffAdmittanceReviewPage() {
 									<div className="staff-request-details">
 										<p><strong>Primary caretaker:</strong> {request.primaryCaretakerFirstName} {request.primaryCaretakerLastName}</p>
 										<p><strong>Date of birth:</strong> {request.dateOfBirth}</p>
-										<p><strong>Medication:</strong> {request.medication}</p>
 										<p><strong>Other caretakers:</strong> {request.otherCaretakers.length ? request.otherCaretakers.join(", ") : "None listed"}</p>
+										<MedicationList medications={request.medications} compact />
 									</div>
 									<div className="staff-attendance-actions">
 										<button className="approve-button" type="button" onClick={() => handleAcceptRequest(request.id)}>Accept</button>

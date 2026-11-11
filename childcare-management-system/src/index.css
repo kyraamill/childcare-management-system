@@ -989,6 +989,106 @@ code {
   border-top: 1px solid var(--border);
 }
 
+.child-medications--compact {
+  margin: 6px 0 0;
+  padding-top: 12px;
+  border-top: 1px dashed var(--border);
+}
+
+.child-medications--compact .child-medication-header {
+  padding: 8px 12px;
+}
+
+.child-medications--compact .child-medication-details {
+  padding: 2px 12px;
+}
+
+.child-medications--compact .child-medication-row {
+  grid-template-columns: 90px 1fr;
+  padding: 7px 0;
+}
+
+.medication-editor {
+  display: grid;
+  gap: 12px;
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin: 8px 0 0;
+  padding: 16px 0 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+
+.medication-editor .child-medications-heading {
+  float: left;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+.medication-editor-title {
+  color: #5d5a63;
+  font: 700 0.78rem/1.3 var(--sans);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.medication-editor .child-medication-list:empty {
+  display: none;
+}
+
+.medication-editor-remove {
+  margin-left: auto;
+  padding: 6px 10px;
+  border: 1px solid var(--watermelon);
+  border-radius: 4px;
+  color: var(--watermelon);
+  background: transparent;
+  cursor: pointer;
+  font: 700 0.75rem/1.2 var(--sans);
+}
+
+.medication-editor-remove:hover,
+.medication-editor-remove:focus-visible {
+  color: #fff;
+  background: var(--watermelon);
+  outline: none;
+}
+
+.medication-editor-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 14px 16px 16px;
+}
+
+.medication-editor-add {
+  justify-self: start;
+  padding: 10px 16px;
+  border: 1px dashed var(--indigo);
+  border-radius: 8px;
+  color: var(--indigo);
+  background: rgba(84, 13, 110, 0.04);
+  cursor: pointer;
+  font: 700 0.85rem/1.2 var(--sans);
+}
+
+.medication-editor-add:hover,
+.medication-editor-add:focus-visible {
+  background: rgba(84, 13, 110, 0.1);
+  outline: none;
+}
+
+@media (max-width: 520px) {
+  .medication-editor-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .medication-editor-add {
+    justify-self: stretch;
+  }
+}
+
 .child-medications-heading {
   display: flex;
   align-items: center;

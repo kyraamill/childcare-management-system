@@ -1,12 +1,26 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import CaretakerNavigationBar from "../components/CaretakerNavigationBar";
+import MedicationList from "../components/MedicationList";
 
 function ChildRequestsPage() {
 	const navigate = useNavigate();
 	const caretakerName = sessionStorage.getItem("caretakerDisplayName") || "Jane Doe";
 	const [submitted, setSubmitted] = useState(false);
 	const [showConfirmation, setShowConfirmation] = useState(false);
+	const [medications, setMedications] = useState([]);
+
+	function addMedication() {
+		setMedications((current) => [...current, { id: crypto.randomUUID(), name: "", dosage: "", directions: "", notes: "" }]);
+	}
+
+	function updateMedication(id, field, value) {
+		setMedications((current) => current.map((medication) => (medication.id === id ? { ...medication, [field]: value } : medication)));
+	}
+
+	function removeMedication(id) {
+		setMedications((current) => current.filter((medication) => medication.id !== id));
+	}
 
 	function handleSubmit(event) {
 		event.preventDefault();
@@ -54,10 +68,45 @@ function ChildRequestsPage() {
 								<span>Date of birth</span>
 								<input name="dateOfBirth" type="date" required />
 							</label>
-							<label className="staff-form-field full-width">
-								<span>Medication information</span>
-								<textarea name="medication" placeholder="List medication or enter None" />
-							</label>
+							<fieldset className="medication-editor full-width">
+								<legend className="child-medications-heading">
+									<span className="medication-editor-title">Medications</span>
+									<span className="child-medications-count">{medications.length}</span>
+								</legend>
+								{medications.length === 0 && (
+									<p className="child-medications-none">No medications added. Leave this empty if the child does not take any medication.</p>
+								)}
+								<ul className="child-medication-list">
+									{medications.map((medication, index) => (
+										<li className="child-medication-card" key={medication.id}>
+											<div className="child-medication-header">
+												<span className="child-medication-icon" aria-hidden="true">℞</span>
+												<strong className="child-medication-name">{medication.name.trim() || `Medication ${index + 1}`}</strong>
+												<button className="medication-editor-remove" type="button" onClick={() => removeMedication(medication.id)} aria-label={`Remove medication ${index + 1}`}>Remove</button>
+											</div>
+											<div className="medication-editor-fields">
+												<label className="staff-form-field full-width">
+													<span>Medication name</span>
+													<input type="text" value={medication.name} onChange={(event) => updateMedication(medication.id, "name", event.target.value)} placeholder="e.g. Albuterol inhaler" required />
+												</label>
+												<label className="staff-form-field">
+													<span>Dosage</span>
+													<input type="text" value={medication.dosage} onChange={(event) => updateMedication(medication.id, "dosage", event.target.value)} placeholder="e.g. 2 puffs" required />
+												</label>
+												<label className="staff-form-field">
+													<span>Directions</span>
+													<input type="text" value={medication.directions} onChange={(event) => updateMedication(medication.id, "directions", event.target.value)} placeholder="e.g. As needed for wheezing" required />
+												</label>
+												<label className="staff-form-field full-width">
+													<span>Notes (optional)</span>
+													<textarea value={medication.notes} onChange={(event) => updateMedication(medication.id, "notes", event.target.value)} placeholder="Allergies, storage instructions, or anything staff should know" />
+												</label>
+											</div>
+										</li>
+									))}
+								</ul>
+								<button className="medication-editor-add" type="button" onClick={addMedication}>+ Add medication</button>
+							</fieldset>
 							<div className="staff-form-field full-width">
 								<span>Primary caretaker</span>
 								<div className="locked-caretaker-field" aria-label={`Primary caretaker, ${caretakerName}. This value cannot be modified.`}>
@@ -78,6 +127,7 @@ function ChildRequestsPage() {
 						<p className="eyebrow">Confirm request</p>
 						<h2 id="child-request-confirmation-title">Are you sure?</h2>
 						<p>Submit this child profile request for staff review?</p>
+						<MedicationList medications={medications.map((medication) => ({ ...medication, name: medication.name.trim(), dosage: medication.dosage.trim(), directions: medication.directions.trim(), notes: medication.notes.trim() }))} compact />
 						<div className="decision-dialog-actions">
 							<button className="cancel-button" type="button" onClick={() => setShowConfirmation(false)}>Cancel</button>
 							<button className="approve-button" type="button" onClick={confirmRequest}>Confirm request</button>

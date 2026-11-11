@@ -1,6 +1,7 @@
 import { useState } from "react";
 import StaffNavigationBar from "../components/StaffNavigationBar";
 import StaffBackButton from "../components/StaffBackButton";
+import MedicationList from "../components/MedicationList";
 import { formatChildGroup } from "../data/child-groups";
 
 const initialRemovalRequests = [
@@ -11,7 +12,7 @@ const initialRemovalRequests = [
 		primaryCaretakerFirstName: "Elena",
 		primaryCaretakerLastName: "Garcia",
 		dateOfBirth: "2019-06-12",
-		medication: "None",
+		medications: [],
 		group: "Bluebirds",
 		otherCaretakers: ["Carlos Garcia", "Marta Garcia"],
 		removalReason: "We are moving out of the area and will no longer use this childcare program.",
@@ -24,7 +25,13 @@ const initialRemovalRequests = [
 		primaryCaretakerFirstName: "Priya",
 		primaryCaretakerLastName: "Patel",
 		dateOfBirth: "2020-09-03",
-		medication: "Epinephrine auto-injector for emergencies",
+		medications: [{
+			id: "epinephrine",
+			name: "Epinephrine auto-injector",
+			dosage: "As prescribed",
+			directions: "Use in emergencies",
+			notes: "",
+		}],
 		group: "Bluebirds",
 		otherCaretakers: ["Raj Patel"],
 		removalReason: "We have transferred to another childcare provider.",
@@ -86,10 +93,10 @@ function StaffRemoveRequestsPage() {
 									<div className="staff-request-details">
 										<p><strong>Primary caretaker:</strong> {request.primaryCaretakerFirstName} {request.primaryCaretakerLastName}</p>
 										<p><strong>Date of birth:</strong> {request.dateOfBirth}</p>
-										<p><strong>Medication:</strong> {request.medication}</p>
 										<p><strong>Group:</strong> {formatChildGroup(request)}</p>
 										<p><strong>Other caretakers:</strong> {request.otherCaretakers.length ? request.otherCaretakers.join(", ") : "None listed"}</p>
 										<p><strong>Removal reason:</strong> {request.removalReason}</p>
+										<MedicationList medications={request.medications} compact />
 									</div>
 									<div className="staff-attendance-actions">
 										<button className="approve-button" type="button" onClick={() => handleApproveRequest(request.id)}>Approve</button>

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import StaffNavigationBar from "./StaffNavigationBar";
+import MedicationList from "./MedicationList";
 import { formatChildGroup } from "../data/child-groups";
 
 const childRecords = [
@@ -9,7 +10,7 @@ const childRecords = [
 		firstName: "Avery",
 		lastName: "Johnson",
 		dateOfBirth: "2019-03-14",
-		medication: "None",
+		medications: [],
 		group: "Bluebirds",
 		primaryCaretakerFirstName: "Maria",
 		primaryCaretakerLastName: "Johnson",
@@ -21,7 +22,13 @@ const childRecords = [
 		firstName: "Jordan",
 		lastName: "Williams",
 		dateOfBirth: "2018-08-02",
-		medication: "Albuterol inhaler as needed",
+		medications: [{
+			id: "albuterol",
+			name: "Albuterol inhaler",
+			dosage: "As prescribed",
+			directions: "Use as needed",
+			notes: "",
+		}],
 		group: "Bluebirds",
 		primaryCaretakerFirstName: "Tanya",
 		primaryCaretakerLastName: "Williams",
@@ -33,7 +40,7 @@ const childRecords = [
 		firstName: "Sofia",
 		lastName: "Martinez",
 		dateOfBirth: "2021-11-25",
-		medication: "None",
+		medications: [],
 		group: "Sunflowers",
 		primaryCaretakerFirstName: "Luis",
 		primaryCaretakerLastName: "Martinez",
@@ -128,13 +135,13 @@ function StaffChildSearch() {
 								<div><dt>First name</dt><dd>{selectedChild.firstName}</dd></div>
 								<div><dt>Last name</dt><dd>{selectedChild.lastName}</dd></div>
 								<div><dt>Date of birth</dt><dd>{selectedChild.dateOfBirth}</dd></div>
-								<div><dt>Medication</dt><dd>{selectedChild.medication}</dd></div>
 								<div><dt>Group</dt><dd>{formatChildGroup(selectedChild)}</dd></div>
 								<div><dt>Primary caretaker first name</dt><dd>{selectedChild.primaryCaretakerFirstName}</dd></div>
 								<div><dt>Primary caretaker last name</dt><dd>{selectedChild.primaryCaretakerLastName}</dd></div>
 								<div><dt>Other caretakers</dt><dd>{selectedChild.otherCaretakers.length > 0 ? selectedChild.otherCaretakers.join(", ") : "None listed"}</dd></div>
 								<div><dt>Status</dt><dd>{selectedChild.status}</dd></div>
 							</dl>
+							<MedicationList medications={selectedChild.medications} />
 							<button className="login-button" type="button" onClick={() => navigate(`/staff/payments?child=${encodeURIComponent(`${selectedChild.firstName} ${selectedChild.lastName}`)}`)}>
 								View payments
 							</button>
