@@ -10,7 +10,13 @@ const childProfiles = [
 		lastName: "Johnson",
 		dateOfBirth: "2019-03-14",
 		group: "Bluebirds",
-		medication: "None",
+		medications: [{
+			id: "allergy-example",
+			name: "Example allergy medication",
+			directions: "Follow clinician-provided instructions",
+			dosage: "As prescribed",
+			notes: "Sample information—replace with the child's verified details",
+		}],
 		primaryCaretakerFirstName: "Jane",
 		primaryCaretakerLastName: "Doe",
 		otherCaretakers: ["David Johnson", "Rachel Lee"],
@@ -21,7 +27,13 @@ const childProfiles = [
 		lastName: "Williams",
 		dateOfBirth: "2018-08-02",
 		group: "Bluebirds",
-		medication: "Albuterol inhaler as needed",
+		medications: [{
+			id: "albuterol",
+			name: "Albuterol inhaler",
+			directions: "Use as directed by the clinician",
+			dosage: "As prescribed",
+			notes: "Sample information—replace with the child's verified details",
+		}],
 		primaryCaretakerFirstName: "Tanya",
 		primaryCaretakerLastName: "Williams",
 		otherCaretakers: ["Jane Doe", "Marcus Williams"],
@@ -32,7 +44,13 @@ const childProfiles = [
 		lastName: "Martinez",
 		dateOfBirth: "2021-11-25",
 		group: "Sunflowers",
-		medication: "None",
+		medications: [{
+			id: "daily-example",
+			name: "Example daily medication",
+			directions: "Follow clinician-provided instructions",
+			dosage: "As prescribed",
+			notes: "Sample information—replace with the child's verified details",
+		}],
 		primaryCaretakerFirstName: "Jane",
 		primaryCaretakerLastName: "Doe",
 		otherCaretakers: ["Ana Martinez", "Carmen Ruiz"],
@@ -243,7 +261,6 @@ function ChildProfilesPage() {
 								<div><dt>Last name</dt><dd>{selectedChild.lastName}</dd></div>
 								<div><dt>Date of birth</dt><dd>{selectedChild.dateOfBirth}</dd></div>
 								<div><dt>Group</dt><dd>{selectedChild.group}</dd></div>
-								<div><dt>Medication</dt><dd>{selectedChild.medication}</dd></div>
 								<div><dt>Primary caretaker&apos;s first name</dt><dd>{selectedChild.primaryCaretakerFirstName}</dd></div>
 								<div><dt>Primary caretaker&apos;s last name</dt><dd>{selectedChild.primaryCaretakerLastName}</dd></div>
 								<div>
@@ -255,11 +272,58 @@ function ChildProfilesPage() {
 									</dd>
 								</div>
 							</dl>
+							<section className="child-medications" aria-labelledby="child-medications-title">
+								<div className="child-medications-heading">
+									<h3 id="child-medications-title">Medications</h3>
+									<span className="child-medications-count">{selectedChild.medications.length}</span>
+								</div>
+								{selectedChild.medications.length > 0 ? (
+									<ul className="child-medication-list">
+										{selectedChild.medications.map((medication) => (
+											<li className="child-medication-card" key={medication.id}>
+												<div className="child-medication-header">
+													<span className="child-medication-icon" aria-hidden="true">℞</span>
+													<strong className="child-medication-name">{medication.name}</strong>
+												</div>
+												<dl className="child-medication-details">
+													<div className="child-medication-row">
+														<dt>Dosage</dt>
+														<dd>{medication.dosage}</dd>
+													</div>
+													<div className="child-medication-row">
+														<dt>Directions</dt>
+														<dd>{medication.directions}</dd>
+													</div>
+													<div className="child-medication-row">
+														<dt>Notes</dt>
+														<dd className={medication.notes ? "" : "child-medication-empty"}>{medication.notes || "None"}</dd>
+													</div>
+												</dl>
+											</li>
+										))}
+									</ul>
+								) : <p className="child-medications-none">No medications listed.</p>}
+							</section>
 							<div className="child-profile-actions">
-								<button className="approve-button caretaker-payment-record" type="button" onClick={() => navigate(`/caretaker/attendance?child=${encodeURIComponent(`${selectedChild.firstName} ${selectedChild.lastName}`)}`)}>View attendance record</button>
-								<button className="approve-button caretaker-attendance-record" type="button" onClick={() => navigate(`/caretaker/payments?child=${encodeURIComponent(`${selectedChild.firstName} ${selectedChild.lastName}`)}`)}>View payment records</button>
-								<button className="approve-button edit-caretakers-button" type="button" onClick={() => setIsEditingCaretakers(true)}>Edit caretakers</button>
-								<button className="remove-child-request-button" type="button" onClick={openRemovalRequest}>Remove child</button>
+								<div className="child-profile-action-group">
+									<h3 className="child-profile-action-title">Records</h3>
+									<div className="child-profile-record-buttons">
+										<button className="child-profile-record-button" type="button" onClick={() => navigate(`/caretaker/attendance?child=${encodeURIComponent(`${selectedChild.firstName} ${selectedChild.lastName}`)}`)}>
+											<span className="child-profile-record-icon" aria-hidden="true">📅</span>
+											<span>Attendance record</span>
+											<span className="child-profile-record-arrow" aria-hidden="true">→</span>
+										</button>
+										<button className="child-profile-record-button" type="button" onClick={() => navigate(`/caretaker/payments?child=${encodeURIComponent(`${selectedChild.firstName} ${selectedChild.lastName}`)}`)}>
+											<span className="child-profile-record-icon" aria-hidden="true">💳</span>
+											<span>Payment records</span>
+											<span className="child-profile-record-arrow" aria-hidden="true">→</span>
+										</button>
+									</div>
+								</div>
+								<div className="child-profile-manage-row">
+									<button className="approve-button child-profile-edit-button" type="button" onClick={() => setIsEditingCaretakers(true)}>Edit caretakers</button>
+									<button className="remove-child-request-button" type="button" onClick={openRemovalRequest}>Remove child</button>
+								</div>
 							</div>
 						</>
 					) : (
