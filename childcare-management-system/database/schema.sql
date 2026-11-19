@@ -1,6 +1,6 @@
 -- MySQL dump 10.13  Distrib 8.0.46, for Win64 (x86_64)
 --
--- Host: localhost    Database: childcare_v3
+-- Host: 127.0.0.1    Database: childcare_v3
 -- ------------------------------------------------------
 -- Server version	8.0.46
 
@@ -162,8 +162,7 @@ CREATE TABLE `logincredentials` (
   `Email` varchar(254) NOT NULL,
   `Password` varchar(255) NOT NULL,
   `Role` enum('Admin','Staff','Caretaker') NOT NULL,
-  PRIMARY KEY (`Username`),
-  UNIQUE KEY `Email_UNIQUE` (`Email`)
+  PRIMARY KEY (`Username`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -307,23 +306,6 @@ CREATE TABLE `staffrecords` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
--- Table structure for table `twofactorcodes`
---
-
-DROP TABLE IF EXISTS `twofactorcodes`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `twofactorcodes` (
-  `Username` varchar(50) NOT NULL,
-  `VerificationCode` varchar(10) NOT NULL,
-  `ExpiresAt` datetime NOT NULL,
-  `IsUsed` tinyint(1) NOT NULL DEFAULT '0',
-  PRIMARY KEY (`Username`,`VerificationCode`),
-  CONSTRAINT `fk_2fa_login` FOREIGN KEY (`Username`) REFERENCES `logincredentials` (`Username`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
 -- Table structure for table `userrequests`
 --
 
@@ -356,4 +338,4 @@ CREATE TABLE `userrequests` (
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-11-10 16:10:03
+-- Dump completed on 2026-11-19 15:43:52
