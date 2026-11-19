@@ -1,12 +1,15 @@
 package childmanagement;
 
+import java.security.SecureRandom;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Random;
 
 /**
  * The back end's entry point. The front end (UI or web layer) calls these methods;
@@ -79,6 +82,70 @@ public class ChildManagementMain {
 
     public void logout() {
         currentUser = null;
+    }
+
+    /** @return a username for a user after an admin approves their request, 
+     * username is sent to user through email
+    */
+    public String GenerateUsername(String firstName, String lastName){
+        String f2 = firstName.substring(0, 2);
+        String l2 = lastName.substring(0, 2);
+        boolean exists = true;
+        Random rand = new Random();
+        String username = "";
+        while(exists){
+            username = CombineUsername(f2, l2, rand);
+            if(dbLogin.retrieveLoginCredential(username) != null){
+                exists = false;
+            }
+        }
+
+        return username;
+    }
+
+    private String CombineUsername(String f2, String l2, Random rand){
+        int number = rand.nextInt((99 - 10) + 1) + 10;
+        String username = f2 + l2 + String.valueOf(number);
+        return username;
+    }
+
+    private static final String UPPER = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+    private static final String LOWER = "abcdefghijkmnpqrstuvwxyz";
+    private static final String DIGITS = "23456789";
+    private static final String SYMBOLS = "!@#$%&*?";
+    private static final String ALL_CHARS = UPPER + LOWER + DIGITS + SYMBOLS;
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
+
+    /**
+     * Generates a random 12-character password with at least one uppercase letter,
+     * lowercase letter, digit and symbol. Look-alike characters (0/O, 1/l/I) are left out.
+     * Hash it with PasswordHasher.hash before storing it.
+     */
+    public static String GeneratePassword() {
+        return GeneratePassword(12);
+    }
+
+    public static String GeneratePassword(int length) {
+        if (length < 4) throw new IllegalArgumentException("Password length must be at least 4");
+
+        List<Character> chars = new ArrayList<>();
+        chars.add(randomChar(UPPER));
+        chars.add(randomChar(LOWER));
+        chars.add(randomChar(DIGITS));
+        chars.add(randomChar(SYMBOLS));
+        while (chars.size() < length) {
+            chars.add(randomChar(ALL_CHARS));
+        }
+        // Shuffle so the required characters aren't always at the start.
+        Collections.shuffle(chars, SECURE_RANDOM);
+
+        StringBuilder password = new StringBuilder(length);
+        for (char c : chars) password.append(c);
+        return password.toString();
+    }
+
+    private static char randomChar(String from) {
+        return from.charAt(SECURE_RANDOM.nextInt(from.length()));
     }
 
     /** @return the logged-in user's credentials, or null if no one is logged in */
