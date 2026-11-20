@@ -15,7 +15,7 @@ public class Payment {
 
     /** For a new payment record. paymentID is assigned by the database when the payment is stored. */
     public Payment(String childFirstName, String childLastName, double amountDue) {
-        this(0, childFirstName, childLastName, amountDue, 0.0, "unpaid", LocalDateTime.now(), null);
+        this(0, childFirstName, childLastName, amountDue, 0.0, "Pending", LocalDateTime.now(), null);
     }
 
     public Payment(int paymentID, String childFirstName, String childLastName, double amountDue,

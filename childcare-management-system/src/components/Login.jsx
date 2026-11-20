@@ -1,6 +1,26 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { CreateAccountMenu } from "./CreateAccountMenu";
+import { api } from "../api";
+
+//which page each backend role goes to after logging in
+function destinationForRole(role) {
+    const normalizedRole = (role ?? "").toLowerCase();
+    if (normalizedRole.includes("admin")) return "/administrator";
+    if (normalizedRole.includes("staff")) return "/staff";
+    return "/caretaker";
+}
+
+//TEMPORARY: hard-coded demo accounts, used only when the Java API server can't be reached
+//(or its database isn't set up yet). Remove once the backend is running for everyone.
+function demoLogin(username, password) {
+    if (username === "Admin12" && password === "Admin1234") return { role: "Admin", displayName: "Firstname Lastname" };
+    if ((username === "Staff12" || username === "JohnD03") && password === "Staff1234") {
+        return { role: "Staff", displayName: username === "JohnD03" ? "John Doe" : "Firstname Lastname" };
+    }
+    if (username === "JaneD03" && password === "Care1234") return { role: "Caretaker", displayName: "Jane Doe" };
+    return null;
+}
 
 export const Login = () => {
 
@@ -16,8 +36,8 @@ export const Login = () => {
 
     //defines what will happen when the submit button (log in) is clicked
     //if username or password is too short, error occurs and user is notified
-    //if no errors are noticed, navigate to the administrator page (this login only works for administrators at the moment)
-    function handleSubmit(event) {
+    //if no errors are noticed, the username and password are checked by the backend (POST /api/login)
+    async function handleSubmit(event) {
         event.preventDefault();
 
         const nextErrors = {};
@@ -50,25 +70,29 @@ export const Login = () => {
             nextErrors.password = "Password must be at least 6 characters.";
         }
 
-        const isAdmin = normalizedUsername === "Admin12" && password === "Admin1234";
-        const isStaff = (normalizedUsername === "Staff12" || normalizedUsername === "JohnD03") && password === "Staff1234";
-        const isCaretaker = normalizedUsername === "JaneD03" && password === "Care1234";
-
-        if (!isAdmin && !isStaff && !isCaretaker) {
-            nextErrors.credentials = "Use valid administrator or staff credentials to continue.";
-        }
-
         setErrors(nextErrors);
 
         if (Object.keys(nextErrors).length > 0) {
             return;
         }
 
+        let user;
+        try {
+            user = await api.auth.login(normalizedUsername, password);
+        } catch (error) {
+            //401 means the backend checked the credentials and they were wrong
+            user = error.status === 401 ? null : demoLogin(normalizedUsername, password);
+            if (!user) {
+                setErrors({ credentials: error.status === 401 ? error.message : "Use valid administrator or staff credentials to continue." });
+                return;
+            }
+        }
+
         const nextVerificationCode = String(Math.floor(100000 + Math.random() * 900000));
         setVerificationCode(nextVerificationCode);
         setEnteredCode("");
-        setVerificationDestination(isStaff ? "/staff" : isCaretaker ? "/caretaker" : "/administrator");
-        setVerificationDisplayName(normalizedUsername === "JohnD03" ? "John Doe" : normalizedUsername === "JaneD03" ? "Jane Doe" : "Firstname Lastname");
+        setVerificationDestination(destinationForRole(user.role));
+        setVerificationDisplayName(user.displayName);
     }
 
     function handleVerificationClose() {

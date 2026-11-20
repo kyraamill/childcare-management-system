@@ -3,8 +3,8 @@ package childmanagement;
 import java.time.LocalDateTime;
 
 public class Attendance {
-    public static final String STATUS_DROPPED_OFF = "dropped off";
-    public static final String STATUS_PICKED_UP = "picked up";
+    public static final String STATUS_DROPPED_OFF = "Present";   // attendancerecord.Status values
+    public static final String STATUS_PICKED_UP = "Picked Up";
 
     private int attendanceID;
     private String childFirstName;

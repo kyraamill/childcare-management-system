@@ -12,8 +12,8 @@ import java.util.List;
 public class DBInterfaceChildToSecondaryCaretaker {
 
     public void storeCaretakerAssignment(ChildToSecondaryCaretaker assignment) {
-        String sql = "INSERT INTO childtosecondarycaretaker (child_first_name, child_last_name, "
-                + "caretaker_first_name, caretaker_last_name) VALUES (?, ?, ?, ?)";
+        String sql = "INSERT INTO childtosecondarycaretaker (ChildFirstName, ChildLastName, "
+                + "SecondaryCaretakerFirstName, SecondaryCaretakerLastName) VALUES (?, ?, ?, ?)";
         try (Connection conn = Database.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, assignment.getChildFirstName());
@@ -28,10 +28,10 @@ public class DBInterfaceChildToSecondaryCaretaker {
 
     public Collection<SecondaryCaretaker> retrieveCaretakersByChild(String childFirstName, String childLastName) {
         List<SecondaryCaretaker> list = new ArrayList<>();
-        String sql = "SELECT s.* FROM secondarycaretakerrecords s "
-                + "JOIN childtosecondarycaretaker a ON a.caretaker_first_name = s.first_name "
-                + "AND a.caretaker_last_name = s.last_name "
-                + "WHERE a.child_first_name = ? AND a.child_last_name = ? ORDER BY s.last_name, s.first_name";
+        String sql = "SELECT s.* FROM secondarycaretakerrecord s "
+                + "JOIN childtosecondarycaretaker a ON a.SecondaryCaretakerFirstName = s.FirstName "
+                + "AND a.SecondaryCaretakerLastName = s.LastName "
+                + "WHERE a.ChildFirstName = ? AND a.ChildLastName = ? ORDER BY s.LastName, s.FirstName";
         try (Connection conn = Database.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, childFirstName);
@@ -49,9 +49,10 @@ public class DBInterfaceChildToSecondaryCaretaker {
                                                                    String caretakerLastName) {
         List<Child> list = new ArrayList<>();
         String sql = "SELECT c.* FROM childrecords c "
-                + "JOIN childtosecondarycaretaker a ON a.child_first_name = c.first_name "
-                + "AND a.child_last_name = c.last_name "
-                + "WHERE a.caretaker_first_name = ? AND a.caretaker_last_name = ? ORDER BY c.last_name, c.first_name";
+                + "JOIN childtosecondarycaretaker a ON a.ChildFirstName = c.FirstName "
+                + "AND a.ChildLastName = c.LastName "
+                + "WHERE a.SecondaryCaretakerFirstName = ? AND a.SecondaryCaretakerLastName = ? "
+                + "ORDER BY c.LastName, c.FirstName";
         try (Connection conn = Database.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, caretakerFirstName);
@@ -68,19 +69,19 @@ public class DBInterfaceChildToSecondaryCaretaker {
 
     public void deleteCaretakerAssignment(String childFirstName, String childLastName,
                                           String caretakerFirstName, String caretakerLastName) {
-        execute("DELETE FROM childtosecondarycaretaker WHERE child_first_name = ? AND child_last_name = ? "
-                + "AND caretaker_first_name = ? AND caretaker_last_name = ?",
+        execute("DELETE FROM childtosecondarycaretaker WHERE ChildFirstName = ? AND ChildLastName = ? "
+                + "AND SecondaryCaretakerFirstName = ? AND SecondaryCaretakerLastName = ?",
                 childFirstName, childLastName, caretakerFirstName, caretakerLastName);
     }
 
     public void deleteAllAssignmentsForChild(String childFirstName, String childLastName) {
-        execute("DELETE FROM childtosecondarycaretaker WHERE child_first_name = ? AND child_last_name = ?",
+        execute("DELETE FROM childtosecondarycaretaker WHERE ChildFirstName = ? AND ChildLastName = ?",
                 childFirstName, childLastName);
     }
 
     public void deleteAllAssignmentsForCaretaker(String caretakerFirstName, String caretakerLastName) {
-        execute("DELETE FROM childtosecondarycaretaker WHERE caretaker_first_name = ? AND caretaker_last_name = ?",
-                caretakerFirstName, caretakerLastName);
+        execute("DELETE FROM childtosecondarycaretaker WHERE SecondaryCaretakerFirstName = ? "
+                + "AND SecondaryCaretakerLastName = ?", caretakerFirstName, caretakerLastName);
     }
 
     private void execute(String sql, String... params) {

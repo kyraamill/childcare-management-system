@@ -12,6 +12,10 @@ dist
 dist-ssr
 *.local
 
+# Java backend: local database settings (contains your password) and compiled classes
+db.properties
+out/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

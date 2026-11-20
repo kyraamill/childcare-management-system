@@ -8,12 +8,12 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 
-/** Communicates with the 'primarycaretakerrecords' table. */
+/** Communicates with the 'primarycaretakerrecord' table. */
 public class DBInterfacePrimaryCaretakers {
 
     public void storePrimaryCaretaker(PrimaryCaretaker caretaker) {
-        String sql = "INSERT INTO primarycaretakerrecords (first_name, last_name, email, phone, address_line1, "
-                + "address_line2, city, state, zipcode, username, archived_status) "
+        String sql = "INSERT INTO primarycaretakerrecord (FirstName, LastName, Email, PhoneNumber, AddressLine1, "
+                + "AddressLine2, City, State, ZipCode, Username, ArchivedStatus) "
                 + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         try (Connection conn = Database.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -27,7 +27,7 @@ public class DBInterfacePrimaryCaretakers {
             ps.setString(8, caretaker.getState());
             ps.setString(9, caretaker.getZipcode());
             ps.setString(10, caretaker.getUsername());
-            ps.setBoolean(11, caretaker.getArchivedStatus());
+            ps.setString(11, DBValues.archivedStatus(caretaker.getArchivedStatus()));
             ps.executeUpdate();
         } catch (SQLException e) {
             throw new DatabaseException("Could not store primary caretaker "
@@ -36,28 +36,28 @@ public class DBInterfacePrimaryCaretakers {
     }
 
     public PrimaryCaretaker retrievePrimaryCaretaker(String firstName, String lastName) {
-        return retrieveOne("SELECT * FROM primarycaretakerrecords WHERE first_name = ? AND last_name = ?",
+        return retrieveOne("SELECT * FROM primarycaretakerrecord WHERE FirstName = ? AND LastName = ?",
                 firstName, lastName);
     }
 
     public PrimaryCaretaker retrievePrimaryCaretakerByUsername(String username) {
-        return retrieveOne("SELECT * FROM primarycaretakerrecords WHERE username = ?", username, null);
+        return retrieveOne("SELECT * FROM primarycaretakerrecord WHERE Username = ?", username);
     }
 
     public Collection<PrimaryCaretaker> retrieveAllPrimaryCaretakers() {
-        return retrieveMany("SELECT * FROM primarycaretakerrecords ORDER BY last_name, first_name");
+        return retrieveMany("SELECT * FROM primarycaretakerrecord ORDER BY LastName, FirstName");
     }
 
     public Collection<PrimaryCaretaker> retrieveActivePrimaryCaretakers() {
-        return retrieveMany("SELECT * FROM primarycaretakerrecords WHERE archived_status = FALSE "
-                + "ORDER BY last_name, first_name");
+        return retrieveMany("SELECT * FROM primarycaretakerrecord WHERE ArchivedStatus = '" + DBValues.ACTIVE + "' "
+                + "ORDER BY LastName, FirstName");
     }
 
     /** Updates every field of the record identified by the caretaker's first and last name. */
     public void updatePrimaryCaretaker(PrimaryCaretaker caretaker) {
-        String sql = "UPDATE primarycaretakerrecords SET email = ?, phone = ?, address_line1 = ?, "
-                + "address_line2 = ?, city = ?, state = ?, zipcode = ?, username = ?, archived_status = ? "
-                + "WHERE first_name = ? AND last_name = ?";
+        String sql = "UPDATE primarycaretakerrecord SET Email = ?, PhoneNumber = ?, AddressLine1 = ?, "
+                + "AddressLine2 = ?, City = ?, State = ?, ZipCode = ?, Username = ?, ArchivedStatus = ? "
+                + "WHERE FirstName = ? AND LastName = ?";
         try (Connection conn = Database.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, caretaker.getEmail());
@@ -68,7 +68,7 @@ public class DBInterfacePrimaryCaretakers {
             ps.setString(6, caretaker.getState());
             ps.setString(7, caretaker.getZipcode());
             ps.setString(8, caretaker.getUsername());
-            ps.setBoolean(9, caretaker.getArchivedStatus());
+            ps.setString(9, DBValues.archivedStatus(caretaker.getArchivedStatus()));
             ps.setString(10, caretaker.getFirstName());
             ps.setString(11, caretaker.getLastName());
             ps.executeUpdate();
@@ -78,11 +78,10 @@ public class DBInterfacePrimaryCaretakers {
         }
     }
 
-    private PrimaryCaretaker retrieveOne(String sql, String p1, String p2) {
+    private PrimaryCaretaker retrieveOne(String sql, String... params) {
         try (Connection conn = Database.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, p1);
-            if (p2 != null) ps.setString(2, p2);
+            for (int i = 0; i < params.length; i++) ps.setString(i + 1, params[i]);
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next() ? map(rs) : null;
             }
@@ -104,11 +103,11 @@ public class DBInterfacePrimaryCaretakers {
     }
 
     private static PrimaryCaretaker map(ResultSet rs) throws SQLException {
-        PrimaryCaretaker pc = new PrimaryCaretaker(rs.getString("first_name"), rs.getString("last_name"),
-                rs.getString("email"), rs.getString("phone"), rs.getString("address_line1"),
-                rs.getString("address_line2"), rs.getString("city"), rs.getString("state"),
-                rs.getString("zipcode"), rs.getString("username"));
-        pc.setArchivedStatus(rs.getBoolean("archived_status"));
+        PrimaryCaretaker pc = new PrimaryCaretaker(rs.getString("FirstName"), rs.getString("LastName"),
+                rs.getString("Email"), rs.getString("PhoneNumber"), rs.getString("AddressLine1"),
+                rs.getString("AddressLine2"), rs.getString("City"), rs.getString("State"),
+                rs.getString("ZipCode"), rs.getString("Username"));
+        pc.setArchivedStatus(DBValues.isArchived(rs.getString("ArchivedStatus")));
         return pc;
     }
 }

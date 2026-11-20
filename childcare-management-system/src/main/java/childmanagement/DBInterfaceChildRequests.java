@@ -5,59 +5,79 @@ import java.sql.Date;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 
-/** Communicates with the 'childrequests' table, which works as a queue (oldest request first). */
+/**
+ * Communicates with the 'childrequests' table and its two queues:
+ * 'addchildrequestsqueue' and 'removechildrequestsqueue'. The request details live in
+ * childrequests; the queue tables hold (FirstName, LastName, AddedAt) and give the order
+ * (oldest first).
+ */
 public class DBInterfaceChildRequests {
 
+    private static String queueTable(String requestType) {
+        return ChildRequest.REMOVE.equals(ChildRequest.normalizeRequestType(requestType))
+                ? "removechildrequestsqueue" : "addchildrequestsqueue";
+    }
+
+    /** Saves the request and adds it to the end of its queue. */
     public void storeChildRequest(ChildRequest request) {
-        String sql = "INSERT INTO childrequests (first_name, last_name, primary_caretaker_first_name, "
-                + "primary_caretaker_last_name, date_of_birth, medication_info, request_type, removal_reason) "
-                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
-        try (Connection conn = Database.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, request.getFirstName());
-            ps.setString(2, request.getLastName());
-            ps.setString(3, request.getPrimaryCaretakerFirstName());
-            ps.setString(4, request.getPrimaryCaretakerLastName());
-            ps.setDate(5, request.getDateOfBirth() == null ? null : Date.valueOf(request.getDateOfBirth()));
-            ps.setString(6, request.getMedicationInfo());
-            ps.setString(7, request.getRequestType());
-            ps.setString(8, request.getRemovalReason());
-            ps.executeUpdate();
+        String sql = "INSERT INTO childrequests (FirstName, LastName, DateOfBirth, PrimaryCaretakerFirstName, "
+                + "PrimaryCaretakerLastName, MedicationInfo, `Group`, RequestType, RemovalReason) "
+                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
+        try (Connection conn = Database.getConnection()) {
+            conn.setAutoCommit(false);
+            try {
+                try (PreparedStatement ps = conn.prepareStatement(sql)) {
+                    ps.setString(1, request.getFirstName());
+                    ps.setString(2, request.getLastName());
+                    ps.setDate(3, request.getDateOfBirth() == null ? null : Date.valueOf(request.getDateOfBirth()));
+                    ps.setString(4, request.getPrimaryCaretakerFirstName());
+                    ps.setString(5, request.getPrimaryCaretakerLastName());
+                    ps.setString(6, request.getMedicationInfo());
+                    ps.setString(7, request.getGroup());
+                    ps.setString(8, request.getRequestType());
+                    ps.setString(9, request.getRemovalReason());
+                    ps.executeUpdate();
+                }
+                try (PreparedStatement ps = conn.prepareStatement("INSERT INTO "
+                        + queueTable(request.getRequestType()) + " (FirstName, LastName, AddedAt) "
+                        + "VALUES (?, ?, CURRENT_TIMESTAMP(6))")) {
+                    ps.setString(1, request.getFirstName());
+                    ps.setString(2, request.getLastName());
+                    ps.executeUpdate();
+                }
+                conn.commit();
+            } catch (SQLException e) {
+                conn.rollback();
+                throw e;
+            }
         } catch (SQLException e) {
             throw new DatabaseException("Could not store child request", e);
         }
     }
 
     /**
-     * Retrieves and removes the oldest request of the specified type from the queue.
-     * Returns null if there is no request of that type.
+     * Retrieves and removes the oldest request of the specified type from the queue
+     * (and from childrequests). Returns null if there is no request of that type.
      */
     public ChildRequest retrieveChildRequestByType(String requestType) {
+        String queue = queueTable(requestType);
         try (Connection conn = Database.getConnection()) {
             conn.setAutoCommit(false);
             try {
                 ChildRequest request = null;
-                long id = -1;
-                try (PreparedStatement ps = conn.prepareStatement(
-                        "SELECT * FROM childrequests WHERE request_type = ? ORDER BY id LIMIT 1")) {
-                    ps.setString(1, requestType);
+                try (PreparedStatement ps = conn.prepareStatement(selectQueued(queue) + " LIMIT 1 FOR UPDATE")) {
+                    ps.setString(1, ChildRequest.normalizeRequestType(requestType));
                     try (ResultSet rs = ps.executeQuery()) {
-                        if (rs.next()) {
-                            id = rs.getLong("id");
-                            request = map(rs);
-                        }
+                        if (rs.next()) request = map(rs);
                     }
                 }
                 if (request != null) {
-                    try (PreparedStatement ps = conn.prepareStatement("DELETE FROM childrequests WHERE id = ?")) {
-                        ps.setLong(1, id);
-                        ps.executeUpdate();
-                    }
+                    delete(conn, "DELETE FROM " + queue + " WHERE FirstName = ? AND LastName = ?", request);
+                    delete(conn, "DELETE FROM childrequests WHERE FirstName = ? AND LastName = ?", request);
                 }
                 conn.commit();
                 return request;
@@ -73,10 +93,9 @@ public class DBInterfaceChildRequests {
     /** Returns every waiting request of the given type, oldest first, without removing them. */
     public Collection<ChildRequest> peekChildRequestsByType(String requestType) {
         List<ChildRequest> list = new ArrayList<>();
-        String sql = "SELECT * FROM childrequests WHERE request_type = ? ORDER BY id";
         try (Connection conn = Database.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, requestType);
+             PreparedStatement ps = conn.prepareStatement(selectQueued(queueTable(requestType)))) {
+            ps.setString(1, ChildRequest.normalizeRequestType(requestType));
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) list.add(map(rs));
             }
@@ -86,12 +105,28 @@ public class DBInterfaceChildRequests {
         return list;
     }
 
+    // ---- helpers ----
+
+    /** Requests in the given queue, oldest first. Parameter 1 is the request type. */
+    private static String selectQueued(String queue) {
+        return "SELECT r.* FROM " + queue + " q "
+                + "JOIN childrequests r ON r.FirstName = q.FirstName AND r.LastName = q.LastName "
+                + "WHERE r.RequestType = ? ORDER BY q.AddedAt";
+    }
+
+    private static void delete(Connection conn, String sql, ChildRequest request) throws SQLException {
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, request.getFirstName());
+            ps.setString(2, request.getLastName());
+            ps.executeUpdate();
+        }
+    }
+
     private static ChildRequest map(ResultSet rs) throws SQLException {
-        Date dob = rs.getDate("date_of_birth");
-        LocalDate dateOfBirth = dob == null ? null : dob.toLocalDate();
-        return new ChildRequest(rs.getString("first_name"), rs.getString("last_name"),
-                rs.getString("primary_caretaker_first_name"), rs.getString("primary_caretaker_last_name"),
-                dateOfBirth, rs.getString("medication_info"), rs.getString("request_type"),
-                rs.getString("removal_reason"));
+        Date dob = rs.getDate("DateOfBirth");
+        return new ChildRequest(rs.getString("FirstName"), rs.getString("LastName"),
+                rs.getString("PrimaryCaretakerFirstName"), rs.getString("PrimaryCaretakerLastName"),
+                dob == null ? null : dob.toLocalDate(), rs.getString("MedicationInfo"), rs.getString("Group"),
+                rs.getString("RequestType"), rs.getString("RemovalReason"));
     }
 }

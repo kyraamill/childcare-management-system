@@ -12,16 +12,16 @@ import java.util.List;
 public class DBInterfaceStaff {
 
     public void storeStaff(Staff staff) {
-        String sql = "INSERT INTO staffrecords (username, first_name, last_name, email, phone, archived_status) "
+        String sql = "INSERT INTO staffrecords (FirstName, LastName, Email, PhoneNumber, Username, ArchivedStatus) "
                 + "VALUES (?, ?, ?, ?, ?, ?)";
         try (Connection conn = Database.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, staff.getUsername());
-            ps.setString(2, staff.getFirstName());
-            ps.setString(3, staff.getLastName());
-            ps.setString(4, staff.getEmail());
-            ps.setString(5, staff.getPhone());
-            ps.setBoolean(6, staff.getArchivedStatus());
+            ps.setString(1, staff.getFirstName());
+            ps.setString(2, staff.getLastName());
+            ps.setString(3, staff.getEmail());
+            ps.setString(4, staff.getPhone());
+            ps.setString(5, staff.getUsername());
+            ps.setString(6, DBValues.archivedStatus(staff.getArchivedStatus()));
             ps.executeUpdate();
         } catch (SQLException e) {
             throw new DatabaseException("Could not store staff member " + staff.getUsername(), e);
@@ -29,7 +29,7 @@ public class DBInterfaceStaff {
     }
 
     public Staff retrieveStaff(String username) {
-        String sql = "SELECT * FROM staffrecords WHERE username = ?";
+        String sql = "SELECT * FROM staffrecords WHERE Username = ?";
         try (Connection conn = Database.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, username);
@@ -42,24 +42,25 @@ public class DBInterfaceStaff {
     }
 
     public Collection<Staff> retrieveAllStaff() {
-        return retrieveMany("SELECT * FROM staffrecords ORDER BY last_name, first_name");
+        return retrieveMany("SELECT * FROM staffrecords ORDER BY LastName, FirstName");
     }
 
     public Collection<Staff> retrieveActiveStaff() {
-        return retrieveMany("SELECT * FROM staffrecords WHERE archived_status = FALSE ORDER BY last_name, first_name");
+        return retrieveMany("SELECT * FROM staffrecords WHERE ArchivedStatus = '" + DBValues.ACTIVE + "' "
+                + "ORDER BY LastName, FirstName");
     }
 
     /** Updates the record identified by the staff member's username. */
     public void updateStaff(Staff staff) {
-        String sql = "UPDATE staffrecords SET first_name = ?, last_name = ?, email = ?, phone = ?, "
-                + "archived_status = ? WHERE username = ?";
+        String sql = "UPDATE staffrecords SET FirstName = ?, LastName = ?, Email = ?, PhoneNumber = ?, "
+                + "ArchivedStatus = ? WHERE Username = ?";
         try (Connection conn = Database.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, staff.getFirstName());
             ps.setString(2, staff.getLastName());
             ps.setString(3, staff.getEmail());
             ps.setString(4, staff.getPhone());
-            ps.setBoolean(5, staff.getArchivedStatus());
+            ps.setString(5, DBValues.archivedStatus(staff.getArchivedStatus()));
             ps.setString(6, staff.getUsername());
             ps.executeUpdate();
         } catch (SQLException e) {
@@ -80,9 +81,9 @@ public class DBInterfaceStaff {
     }
 
     private static Staff map(ResultSet rs) throws SQLException {
-        Staff s = new Staff(rs.getString("first_name"), rs.getString("last_name"), rs.getString("email"),
-                rs.getString("phone"), rs.getString("username"));
-        s.setArchivedStatus(rs.getBoolean("archived_status"));
+        Staff s = new Staff(rs.getString("FirstName"), rs.getString("LastName"), rs.getString("Email"),
+                rs.getString("PhoneNumber"), rs.getString("Username"));
+        s.setArchivedStatus(DBValues.isArchived(rs.getString("ArchivedStatus")));
         return s;
     }
 }

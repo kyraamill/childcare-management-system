@@ -2,8 +2,9 @@ package childmanagement;
 
 /** A request to add or remove a user account, waiting in the queue for administrator review. */
 public class UserRequest {
-    public static final String ADD = "add";
-    public static final String REMOVE = "remove";
+    // Values stored in userrequests.RequestType (enum 'Add','Removal')
+    public static final String ADD = ChildRequest.ADD;
+    public static final String REMOVE = ChildRequest.REMOVE;
 
     private String firstName;
     private String lastName;
@@ -33,7 +34,7 @@ public class UserRequest {
         this.state = state;
         this.zipCode = zipCode;
         this.accountType = accountType;
-        this.requestType = requestType;
+        this.requestType = ChildRequest.normalizeRequestType(requestType);
         this.removalReason = removalReason;
     }
 
@@ -60,6 +61,6 @@ public class UserRequest {
     public void setState(String state) { this.state = state; }
     public void setZipCode(String zipCode) { this.zipCode = zipCode; }
     public void setAccountType(String accountType) { this.accountType = accountType; }
-    public void setRequestType(String requestType) { this.requestType = requestType; }
+    public void setRequestType(String requestType) { this.requestType = ChildRequest.normalizeRequestType(requestType); }
     public void setRemovalReason(String removalReason) { this.removalReason = removalReason; }
 }

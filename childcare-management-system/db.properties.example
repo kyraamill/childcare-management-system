@@ -1,0 +1,8 @@
+# MySQL connection settings for the Java backend.
+# Copy this file to db.properties (same folder) and fill in your own values.
+# db.properties is in .gitignore, so your password is never committed.
+
+# jdbc:mysql://HOST:PORT/SCHEMA_NAME  - use the schema name you created in MySQL Workbench
+db.url=jdbc:mysql://localhost:3306/childcare_v3
+db.user=root
+db.password=

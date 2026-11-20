@@ -2,60 +2,59 @@ package childmanagement;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
-import java.sql.Statement;
+import java.util.Properties;
 
 /**
  * Hands out JDBC connections for the DBInterface classes.
  *
- * Configure with system properties (-Ddb.url=... -Ddb.user=... -Ddb.password=...)
- * or environment variables DB_URL, DB_USER, DB_PASSWORD.
+ * Connection settings come from db.properties (copy db.properties.example and fill it in).
+ * The file is found in the folder you run java from; -Ddb.config=path/to/file overrides that.
+ * A system property (-Ddb.url=...) or environment variable (DB_URL, ...) overrides a value in the file.
  */
 public final class Database {
-    private static final String DEFAULT_URL = "jdbc:mysql://localhost:3306/childcare";
+    private static final Properties CONFIG = loadConfig();
 
     private Database() { }
 
-    private static String setting(String property, String envVar, String fallback) {
-        String value = System.getProperty(property);
+    private static Properties loadConfig() {
+        Properties props = new Properties();
+        Path file = Path.of(System.getProperty("db.config", "db.properties"));
+        if (Files.exists(file)) {
+            try (InputStream in = Files.newInputStream(file)) {
+                props.load(in);
+            } catch (IOException e) {
+                throw new DatabaseException("Could not read " + file.toAbsolutePath(), e);
+            }
+        } else {
+            System.err.println("Warning: " + file.toAbsolutePath() + " not found; copy db.properties.example "
+                    + "to db.properties and fill in your MySQL details.");
+        }
+        return props;
+    }
+
+    private static String setting(String key, String envVar, String fallback) {
+        String value = System.getProperty(key);
         if (value == null || value.isEmpty()) value = System.getenv(envVar);
-        return (value == null || value.isEmpty()) ? fallback : value;
+        if (value == null || value.isEmpty()) value = CONFIG.getProperty(key);
+        return (value == null || value.isEmpty()) ? fallback : value.trim();
     }
 
     public static Connection getConnection() {
+        String url = setting("db.url", "DB_URL", "jdbc:mysql://localhost:3306/childcare");
         try {
-            return DriverManager.getConnection(
-                    setting("db.url", "DB_URL", DEFAULT_URL),
+            return DriverManager.getConnection(url,
                     setting("db.user", "DB_USER", "root"),
                     setting("db.password", "DB_PASSWORD", ""));
         } catch (SQLException e) {
-            throw new DatabaseException("Could not connect to the database", e);
+            throw new DatabaseException("Could not connect to the database at " + url, e);
         }
     }
 
-    /** Creates any missing tables by running schema.sql from the classpath. */
-    public static void initializeSchema() {
-        String script;
-        try (InputStream in = Database.class.getResourceAsStream("/schema.sql")) {
-            if (in == null) throw new DatabaseException("schema.sql not found on the classpath");
-            script = new String(in.readAllBytes(), StandardCharsets.UTF_8);
-        } catch (IOException e) {
-            throw new DatabaseException("Could not read schema.sql", e);
-        }
-        // Drop comment lines, then run each statement.
-        StringBuilder sql = new StringBuilder();
-        for (String line : script.split("\n")) {
-            if (!line.trim().startsWith("--")) sql.append(line).append('\n');
-        }
-        try (Connection conn = getConnection(); Statement st = conn.createStatement()) {
-            for (String statement : sql.toString().split(";")) {
-                if (!statement.trim().isEmpty()) st.execute(statement);
-            }
-        } catch (SQLException e) {
-            throw new DatabaseException("Could not create the database tables", e);
-        }
-    }
+    // Tables are created by running database/schema.sql in MySQL Workbench (see database/README.md).
+    // That script starts with DROP TABLE for every table, so it must never be run automatically.
 }

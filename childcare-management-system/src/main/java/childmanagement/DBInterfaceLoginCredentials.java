@@ -5,11 +5,14 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 
-/** Communicates with the 'logincredentials' table. */
+/**
+ * Communicates with the 'logincredentials' table.
+ * Role is one of 'Admin', 'Staff', 'Caretaker'. Password holds the PasswordHasher hash.
+ */
 public class DBInterfaceLoginCredentials {
 
     public void storeLoginCredential(LoginCredentials credential) {
-        String sql = "INSERT INTO logincredentials (username, email, hash_password, role) VALUES (?, ?, ?, ?)";
+        String sql = "INSERT INTO logincredentials (Username, Email, Password, Role) VALUES (?, ?, ?, ?)";
         try (Connection conn = Database.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, credential.getUsername());
@@ -23,15 +26,16 @@ public class DBInterfaceLoginCredentials {
     }
 
     public LoginCredentials retrieveLoginCredential(String username) {
-        return retrieveOne("SELECT * FROM logincredentials WHERE username = ?", username);
+        return retrieveOne("SELECT * FROM logincredentials WHERE Username = ?", username);
     }
 
+    /** Email is not unique, so this returns the first matching account. */
     public LoginCredentials retrieveLoginCredentialByEmail(String email) {
-        return retrieveOne("SELECT * FROM logincredentials WHERE email = ?", email);
+        return retrieveOne("SELECT * FROM logincredentials WHERE Email = ? ORDER BY Username LIMIT 1", email);
     }
 
     public void updateLoginCredential(LoginCredentials credential) {
-        String sql = "UPDATE logincredentials SET email = ?, hash_password = ?, role = ? WHERE username = ?";
+        String sql = "UPDATE logincredentials SET Email = ?, Password = ?, Role = ? WHERE Username = ?";
         try (Connection conn = Database.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, credential.getEmail());
@@ -45,7 +49,7 @@ public class DBInterfaceLoginCredentials {
     }
 
     public void deleteLoginCredential(String username) {
-        String sql = "DELETE FROM logincredentials WHERE username = ?";
+        String sql = "DELETE FROM logincredentials WHERE Username = ?";
         try (Connection conn = Database.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, username);
@@ -61,8 +65,8 @@ public class DBInterfaceLoginCredentials {
             ps.setString(1, value);
             try (ResultSet rs = ps.executeQuery()) {
                 if (!rs.next()) return null;
-                return new LoginCredentials(rs.getString("username"), rs.getString("email"),
-                        rs.getString("hash_password"), rs.getString("role"));
+                return new LoginCredentials(rs.getString("Username"), rs.getString("Email"),
+                        rs.getString("Password"), rs.getString("Role"));
             }
         } catch (SQLException e) {
             throw new DatabaseException("Could not retrieve login credential", e);

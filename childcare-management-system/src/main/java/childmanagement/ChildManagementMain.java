@@ -16,9 +16,10 @@ import java.util.Random;
  * each one uses the DBInterface classes to read and write the database.
  */
 public class ChildManagementMain {
-    public static final String ROLE_ADMIN = "admin";
-    public static final String ROLE_STAFF = "staff";
-    public static final String ROLE_PRIMARY_CARETAKER = "primary caretaker";
+    // Values stored in logincredentials.Role (enum 'Admin','Staff','Caretaker')
+    public static final String ROLE_ADMIN = "Admin";
+    public static final String ROLE_STAFF = "Staff";
+    public static final String ROLE_PRIMARY_CARETAKER = "Caretaker";
 
     private final DBInterfaceLoginCredentials dbLogin;
     private final DBInterfaceChildren dbChildren;
@@ -30,6 +31,7 @@ public class ChildManagementMain {
     private final DBInterfaceChildRequests dbChildRequests;
     private final DBInterfaceUserRequests dbUserRequests;
     private final DBInterfaceChildToSecondaryCaretaker dbCaretakerAssignments;
+    private final DBInterfaceMedications dbMedications;
 
     /** The user who is currently logged in, or null. */
     private LoginCredentials currentUser;
@@ -58,6 +60,7 @@ public class ChildManagementMain {
         dbChildRequests = new DBInterfaceChildRequests();
         dbUserRequests = new DBInterfaceUserRequests();
         dbCaretakerAssignments = new DBInterfaceChildToSecondaryCaretaker();
+        dbMedications = new DBInterfaceMedications();
     }
 
     // ------------------------------------------------------------------
@@ -95,7 +98,8 @@ public class ChildManagementMain {
         String username = "";
         while(exists){
             username = CombineUsername(f2, l2, rand);
-            if(dbLogin.retrieveLoginCredential(username) != null){
+            // keep trying until no existing account has this username
+            if(dbLogin.retrieveLoginCredential(username) == null){
                 exists = false;
             }
         }
@@ -167,6 +171,61 @@ public class ChildManagementMain {
 
     public Collection<Child> retrieveAllChildren() {
         return dbChildren.retrieveAllChildren();
+    }
+
+    public Collection<Child> retrieveChildrenByPrimaryCaretaker(String firstName, String lastName) {
+        return dbChildren.retrieveChildrenByPrimaryCaretaker(firstName, lastName);
+    }
+
+    /**
+     * Adds a request (to add or remove a child) to the queue for staff to review.
+     * For a removal request, missing details (date of birth, group, caretaker) are copied from the
+     * child's record, since childrequests requires them.
+     */
+    public void submitChildRequest(ChildRequest request) {
+        if (ChildRequest.REMOVE.equals(request.getRequestType())) {
+            Child child = dbChildren.retrieveChild(request.getFirstName(), request.getLastName());
+            if (child == null) throw notFound("Child", request.getFirstName(), request.getLastName());
+            if (request.getDateOfBirth() == null) request.setDateOfBirth(child.getDateOfBirth());
+            if (request.getGroup() == null) request.setGroup(child.getGroup());
+            if (request.getPrimaryCaretakerFirstName() == null) {
+                request.setPrimaryCaretakerFirstName(child.getPrimaryCaretakerFirstName());
+                request.setPrimaryCaretakerLastName(child.getPrimaryCaretakerLastName());
+            }
+        }
+        dbChildRequests.storeChildRequest(request);
+    }
+
+    /** Requests waiting to add or remove a user, oldest first. The queue is not changed. */
+    public Collection<UserRequest> retrieveUserRequestQueue(String requestType) {
+        return dbUserRequests.peekUserRequestsByType(requestType);
+    }
+
+    // ---- medications ----
+
+    public List<Medication> retrieveMedications(String childFirstName, String childLastName) {
+        return dbMedications.retrieveMedicationsByChild(childFirstName, childLastName);
+    }
+
+    public void addMedication(Medication medication) {
+        if (dbChildren.retrieveChild(medication.getChildFirstName(), medication.getChildLastName()) == null) {
+            throw notFound("Child", medication.getChildFirstName(), medication.getChildLastName());
+        }
+        dbMedications.storeMedication(medication);
+    }
+
+    /** Changes the directions, dosage and notes of a child's medication (matched by name). */
+    public void updateMedication(Medication medication) {
+        dbMedications.updateMedication(medication);
+    }
+
+    public void removeMedication(String childFirstName, String childLastName, String medicationName) {
+        dbMedications.deleteMedication(childFirstName, childLastName, medicationName);
+    }
+
+    /** Adds a request (to add or remove a user) to the queue for the administrator to review. */
+    public void submitUserRequest(UserRequest request) {
+        dbUserRequests.storeUserRequest(request);
     }
 
     public void archivePrimaryCaretaker(String firstName, String lastName) {
@@ -246,11 +305,13 @@ public class ChildManagementMain {
         UserRequest request = reviewingUserRequests.remove(key(firstName, lastName));
         if (request == null) throw notUnderReview("User request", firstName, lastName);
 
+        // AccountType is e.g. "Staff", "Caretaker" (= primary caretaker) or "Secondary Caretaker"
         String type = request.getAccountType() == null ? "" : request.getAccountType().toLowerCase();
         boolean isSecondary = type.contains("secondary");
-        boolean isPrimary = !isSecondary && type.contains("primary");
+        boolean isStaff = !isSecondary && type.contains("staff");
+        boolean isPrimary = !isSecondary && !isStaff;
 
-        if (UserRequest.REMOVE.equalsIgnoreCase(request.getRequestType())) {
+        if (UserRequest.REMOVE.equals(request.getRequestType())) {
             if (isSecondary) {
                 archiveSecondaryCaretaker(firstName, lastName);
             } else if (isPrimary) {
@@ -356,18 +417,21 @@ public class ChildManagementMain {
         ChildRequest request = reviewingChildRequests.remove(key(firstName, lastName));
         if (request == null) throw notUnderReview("Child request", firstName, lastName);
 
-        if (ChildRequest.REMOVE.equalsIgnoreCase(request.getRequestType())) {
+        if (ChildRequest.REMOVE.equals(request.getRequestType())) {
             dbChildren.archiveChild(firstName, lastName);
             return;
         }
+        // medications.Name is varchar(50), so the free-text info goes in Directions/Notes.
         List<Medication> medications = new ArrayList<>();
         String info = request.getMedicationInfo();
         if (info != null && !info.trim().isEmpty()) {
-            medications.add(new Medication(request.getFirstName(), request.getLastName(), info.trim(), "", "", null));
+            String name = info.trim().length() <= 50 ? info.trim() : info.trim().substring(0, 50);
+            medications.add(new Medication(request.getFirstName(), request.getLastName(), name,
+                    info.trim(), "", "From admission request"));
         }
         dbChildren.storeChild(new Child(request.getFirstName(), request.getLastName(),
                 request.getPrimaryCaretakerFirstName(), request.getPrimaryCaretakerLastName(),
-                request.getDateOfBirth(), medications, null));
+                request.getDateOfBirth(), medications, request.getGroup()));
     }
 
     /** Rejects a child request previously taken with retrieveNextChildRequest. */
@@ -453,9 +517,12 @@ public class ChildManagementMain {
                 + " has not been retrieved for review (use the retrieveNext... method first)");
     }
 
-    /** Creates any missing database tables. Configure the connection with -Ddb.url, -Ddb.user, -Ddb.password. */
+    /**
+     * Checks that the database can be reached. Tables are created with database/schema.sql in
+     * MySQL Workbench (see database/README.md). Configure with -Ddb.url, -Ddb.user, -Ddb.password.
+     */
     public static void main(String[] args) {
-        Database.initializeSchema();
-        System.out.println("Child management database is ready.");
+        int children = new ChildManagementMain().retrieveAllChildren().size();
+        System.out.println("Connected to the database (" + children + " child records).");
     }
 }
