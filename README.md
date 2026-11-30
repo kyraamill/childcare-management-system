@@ -6,6 +6,12 @@ React Web Application
 make sure to cd to the project root (not the repo) before running:
 `npm run dev`
 
+## Database Connection
+Connect the database by creating your own db.properties file following db.properties.example
+
+test connection in terminal with:
+`java -cp "out;lib/*" childmanagement.ChildManagementMain`
+
 ## Login Examples
 **Admin Logins**
 
