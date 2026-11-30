@@ -3,121 +3,80 @@ import { usStateAbbreviations } from "../data/us-states";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import CaretakerNavigationBar from "../components/CaretakerNavigationBar";
 import MedicationList from "../components/MedicationList";
+import { api } from "../api";
 
-const childProfiles = [
-	{
-		id: "child-001",
-		firstName: "Avery",
-		lastName: "Johnson",
-		dateOfBirth: "2019-03-14",
-		group: "Bluebirds",
-		medications: [{
-			id: "allergy-example",
-			name: "Example allergy medication",
-			directions: "Follow clinician-provided instructions",
-			dosage: "As prescribed",
-			notes: "Sample information—replace with the child's verified details",
-		}],
-		primaryCaretakerFirstName: "Jane",
-		primaryCaretakerLastName: "Doe",
-		otherCaretakers: ["David Johnson", "Rachel Lee"],
-	},
-	{
-		id: "child-002",
-		firstName: "Jordan",
-		lastName: "Williams",
-		dateOfBirth: "2018-08-02",
-		group: "Bluebirds",
-		medications: [{
-			id: "albuterol",
-			name: "Albuterol inhaler",
-			directions: "Use as directed by the clinician",
-			dosage: "As prescribed",
-			notes: "Sample information—replace with the child's verified details",
-		}],
-		primaryCaretakerFirstName: "Tanya",
-		primaryCaretakerLastName: "Williams",
-		otherCaretakers: ["Jane Doe", "Marcus Williams"],
-	},
-	{
-		id: "child-003",
-		firstName: "Sofia",
-		lastName: "Martinez",
-		dateOfBirth: "2021-11-25",
-		group: "Sunflowers",
-		medications: [{
-			id: "daily-example",
-			name: "Example daily medication",
-			directions: "Follow clinician-provided instructions",
-			dosage: "As prescribed",
-			notes: "Sample information—replace with the child's verified details",
-		}],
-		primaryCaretakerFirstName: "Jane",
-		primaryCaretakerLastName: "Doe",
-		otherCaretakers: ["Ana Martinez", "Carmen Ruiz"],
-	},
-];
+//joins a caretaker's address fields from the database into one line
+function formatAddress(caretaker) {
+	const street = [caretaker.addressLine1, caretaker.addressLine2].filter(Boolean).join(", ");
+	return [street, caretaker.city, [caretaker.state, caretaker.zipcode].filter(Boolean).join(" ")].filter(Boolean).join(", ");
+}
 
-const caretakerDirectory = {
-	"David Johnson": {
-		firstName: "David",
-		lastName: "Johnson",
-		email: "david.johnson@example.com",
-		phone: "(217) 555-0127",
-		mailingAddress: "631 Oak Street, Springfield, IL 62703",
-	},
-	"Rachel Lee": {
-		firstName: "Rachel",
-		lastName: "Lee",
-		email: "rachel.lee@example.com",
-		phone: "(217) 555-0138",
-		mailingAddress: "904 Cedar Avenue, Springfield, IL 62704",
-	},
-	"Jane Doe": {
-		firstName: "Jane",
-		lastName: "Doe",
-		email: "jane.doe@example.com",
-		phone: "(217) 555-0109",
-		mailingAddress: "1428 Maple Street, Springfield, IL 62704",
-	},
-	"Marcus Williams": {
-		firstName: "Marcus",
-		lastName: "Williams",
-		email: "marcus.williams@example.com",
-		phone: "(217) 555-0188",
-		mailingAddress: "815 Oak Avenue, Springfield, IL 62703",
-	},
-	"Ana Martinez": {
-		firstName: "Ana",
-		lastName: "Martinez",
-		email: "ana.martinez@example.com",
-		phone: "(217) 555-0152",
-		mailingAddress: "2309 Pine Road, Springfield, IL 62704",
-	},
-	"Carmen Ruiz": {
-		firstName: "Carmen",
-		lastName: "Ruiz",
-		email: "carmen.ruiz@example.com",
-		phone: "(217) 555-0171",
-		mailingAddress: "417 Willow Lane, Springfield, IL 62702",
-	},
-};
+//loads the caretaker's children from the backend, along with each child's secondary caretakers
+//(medications come back with each child)
+async function loadChildProfiles(caretakerFirstName, caretakerLastName) {
+	const children = await api.children.getByCaretaker(caretakerFirstName, caretakerLastName);
+	const activeChildren = children.filter((child) => !child.archivedStatus);
+	const caretakerLists = await Promise.all(activeChildren.map((child) => api.secondaryCaretakers.getForChild(child.firstName, child.lastName)));
+
+	const directory = {};
+	const profiles = activeChildren.map((child, index) => {
+		const otherCaretakers = caretakerLists[index].map((caretaker) => {
+			const name = `${caretaker.firstName} ${caretaker.lastName}`;
+			directory[name] = {
+				firstName: caretaker.firstName,
+				lastName: caretaker.lastName,
+				email: caretaker.email,
+				phone: caretaker.phone,
+				mailingAddress: formatAddress(caretaker),
+			};
+			return name;
+		});
+		return {
+			...child,
+			id: `${child.firstName} ${child.lastName}`, //first + last name is the child's key in the database
+			medications: child.medications.map((medication) => ({ ...medication, id: medication.name })),
+			otherCaretakers,
+		};
+	});
+	return { profiles, directory };
+}
 
 function ChildProfilesPage() {
 	const navigate = useNavigate();
 	const [searchParams] = useSearchParams();
-	const [profiles, setProfiles] = useState(childProfiles);
+	const [profiles, setProfiles] = useState([]);
+	const [isLoading, setIsLoading] = useState(true);
+	const [loadError, setLoadError] = useState("");
 	const [searchTerm, setSearchTerm] = useState("");
 	const [selectedChild, setSelectedChild] = useState(null);
 	const [isEditingCaretakers, setIsEditingCaretakers] = useState(false);
 	const [caretakerForm, setCaretakerForm] = useState({ firstName: "", lastName: "", phone: "", email: "", mailingAddress: "", state: "", zip: "" });
-	const [caretakerDetails, setCaretakerDetails] = useState(caretakerDirectory);
+	const [caretakerDetails, setCaretakerDetails] = useState({});
 	const [pendingCaretakerChange, setPendingCaretakerChange] = useState(null);
 	const [removalReason, setRemovalReason] = useState("");
 	const [removalRequestStep, setRemovalRequestStep] = useState(null);
 	const [selectedCaretaker, setSelectedCaretaker] = useState(null);
 	const caretakerName = sessionStorage.getItem("caretakerDisplayName") || "Jane Doe";
 	const primaryCaretakerName = caretakerName.trim().toLowerCase();
+
+	//fetch this caretaker's children from the database when the page opens
+	useEffect(() => {
+		let ignore = false; //stops a slow response from updating the page after it has closed
+		const [firstName, ...rest] = caretakerName.trim().split(" ");
+		loadChildProfiles(firstName, rest.join(" "))
+			.then(({ profiles: loadedProfiles, directory }) => {
+				if (ignore) return;
+				setProfiles(loadedProfiles);
+				setCaretakerDetails(directory);
+			})
+			.catch((error) => {
+				if (!ignore) setLoadError(error.message);
+			})
+			.finally(() => {
+				if (!ignore) setIsLoading(false);
+			});
+		return () => { ignore = true; };
+	}, [caretakerName]);
 
 	const associatedChildren = profiles.map((child) => ({
 		...child,
@@ -135,7 +94,7 @@ function ChildProfilesPage() {
 		if (!requestedChildName) return;
 		const requestedChild = associatedChildren.find((child) => `${child.firstName} ${child.lastName}` === requestedChildName);
 		if (requestedChild?.isPrimaryCaretaker) setSelectedChild(requestedChild);
-	}, [requestedChildName]);
+	}, [requestedChildName, profiles]);
 
 	function handleSearchChange(event) {
 		setSearchTerm(event.target.value);
@@ -248,7 +207,11 @@ function ChildProfilesPage() {
 							</div>
 						))}
 
-						{matchingPrimaryChildren.length === 0 && <p className="empty-queue">No primary caretaker profiles match your search.</p>}
+						{isLoading && <p className="empty-queue">Loading child profiles…</p>}
+						{!isLoading && loadError && <p className="field-error" role="alert">Could not load child profiles: {loadError}</p>}
+						{!isLoading && !loadError && matchingPrimaryChildren.length === 0 && (
+							<p className="empty-queue">{primaryChildren.length === 0 ? "No child profiles are linked to your account yet." : "No primary caretaker profiles match your search."}</p>
+						)}
 					</div>
 				</div>
 
@@ -261,7 +224,7 @@ function ChildProfilesPage() {
 								<div><dt>First name</dt><dd>{selectedChild.firstName}</dd></div>
 								<div><dt>Last name</dt><dd>{selectedChild.lastName}</dd></div>
 								<div><dt>Date of birth</dt><dd>{selectedChild.dateOfBirth}</dd></div>
-								<div><dt>Group</dt><dd>{selectedChild.group}</dd></div>
+								<div><dt>Group</dt><dd>{selectedChild.group || "Not assigned"}</dd></div>
 								<div><dt>Primary caretaker&apos;s first name</dt><dd>{selectedChild.primaryCaretakerFirstName}</dd></div>
 								<div><dt>Primary caretaker&apos;s last name</dt><dd>{selectedChild.primaryCaretakerLastName}</dd></div>
 								<div>

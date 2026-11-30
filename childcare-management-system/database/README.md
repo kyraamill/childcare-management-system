@@ -18,7 +18,7 @@
 10. Verify data was populated to tables by selecting rows
 
 ## MYSQL UPDATES
-1. Create new schema, example name **"childcare-management-system-V2"**
-2. Export table structure information to file named **schema.sql**
-3. Export data information to file named **seed.sql**
-4. Delete previous schema and seed files, replace with new ones
+1. Update database via MySQLWorkbench
+2. Run in terminal to update seed.sql and schema.sql files:
+`npm run db:export`
+3. Push to repo to keep changes consistent between users
