@@ -203,11 +203,14 @@ body {
   font-weight: 700;
 }
 
-.two-factor-code {
+.two-factor-resend {
+  border: none;
+  padding: 4px;
   color: var(--indigo);
-  font-size: 1.5rem;
-  letter-spacing: 0.12em;
-  text-align: center;
+  background: none;
+  font-size: 0.85rem;
+  text-decoration: underline;
+  cursor: pointer;
 }
 
 .two-factor-panel input {

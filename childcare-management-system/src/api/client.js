@@ -54,8 +54,8 @@ export async function request(path, { method = "GET", body, query } = {}) {
 
 	// 401 = the server has no session for this browser (never logged in, logged out, the session
 	// expired, or the server restarted). Send the user back to the login page, except for the
-	// login request itself, where 401 just means "wrong password".
-	if (response.status === 401 && path !== "/api/login") {
+	// login requests themselves (/api/login, /api/login/verify, ...), where 401 just means "wrong password".
+	if (response.status === 401 && !path.startsWith("/api/login")) {
 		sessionStorage.removeItem("currentUser");
 		if (window.location.pathname !== "/") window.location.assign("/?expired=1");
 	}

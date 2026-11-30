@@ -16,8 +16,20 @@ const post = (path, body) => request(path, { method: "POST", body });
 
 export const api = {
 	auth: {
-		/** @returns {Promise<{username, email, role, displayName}>} */
+		/**
+		 * Step 1: checks the password and emails a verification code. Doesn't log in yet.
+		 * @returns {Promise<{challengeId, maskedEmail}>}
+		 */
 		login: (username, password) => post("/api/login", { username, password }),
+		/**
+		 * Step 2: the code from the email. Starts the session.
+		 * @returns {Promise<{username, email, role, displayName}>}
+		 */
+		verifyCode: (challengeId, code) => post("/api/login/verify", { challengeId, code }),
+		/** Emails a new code for the same login attempt. */
+		resendCode: (challengeId) => post("/api/login/resend", { challengeId }),
+		/** Throws away a login attempt that is waiting for its code. */
+		cancelLogin: (challengeId) => post("/api/login/cancel", { challengeId }),
 		logout: () => post("/api/logout"),
 		/** The logged-in user, or null. */
 		currentUser: () => request("/api/me"),

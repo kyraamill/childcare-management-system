@@ -11,7 +11,7 @@ import { api } from "./index";
 
 const storageKey = "currentUser";
 
-/** Saves the user returned by api.auth.login: {username, email, role, firstName, lastName, displayName}. */
+/** Saves the user returned by api.auth.verifyCode:{username, email, role, firstName, lastName, displayName}. */
 export function saveSession(user) {
 	sessionStorage.setItem(storageKey, JSON.stringify(user));
 	// older keys still read by the navigation bars

@@ -14,6 +14,7 @@ dist-ssr
 
 # Java backend: local database settings (contains your password) and compiled classes
 db.properties
+mail.properties
 out/
 
 # Editor directories and files

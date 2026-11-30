@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { CreateAccountMenu } from "./CreateAccountMenu";
 import { api } from "../api";
-import { logout, saveSession } from "../api/session";
+import { saveSession } from "../api/session";
 
 //which page each backend role goes to after logging in
 function destinationForRole(role) {
@@ -10,13 +10,6 @@ function destinationForRole(role) {
     if (normalizedRole.includes("admin")) return "/administrator";
     if (normalizedRole.includes("staff")) return "/staff";
     return "/caretaker";
-}
-
-//shows the first 3 characters of the email, e.g. "Jan****@gmail.com"
-function maskEmail(email) {
-    if (!email || !email.includes("@")) return "your email address";
-    const [name, domain] = email.split("@");
-    return `${name.slice(0, 3)}****@${domain}`;
 }
 
 export const Login = () => {
@@ -29,31 +22,68 @@ export const Login = () => {
     const [username, setUsername] = useState("");
     const [password, setPassword] = useState("");
     const [errors, setErrors] = useState({});
-    const [verificationCode, setVerificationCode] = useState("");
+    //the login attempt waiting for its emailed code: {challengeId, maskedEmail}, or null.
+    //The code itself is only in the email; the browser never sees it.
+    const [challenge, setChallenge] = useState(null);
     const [enteredCode, setEnteredCode] = useState("");
-    const [verificationDestination, setVerificationDestination] = useState("");
-    const [verifiedUser, setVerifiedUser] = useState(null);
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const [resendMessage, setResendMessage] = useState("");
+
+    //ends the code step and goes back to the username/password form
+    function closeVerification(credentialsError = "") {
+        setChallenge(null);
+        setEnteredCode("");
+        setResendMessage("");
+        setErrors(credentialsError ? { credentials: credentialsError } : {});
+    }
+
+    //step 2: the server checks the typed code (POST /api/login/verify). Only if it matches does the
+    //server start a session and the browser store its SESSION cookie (see docs/SESSIONS.md).
+    async function handleVerify() {
+        if (!/^\d{6}$/.test(enteredCode.trim())) {
+            setErrors({ twoFactor: "Enter the 6-digit code from the email." });
+            return;
+        }
+        setIsSubmitting(true);
+        try {
+            const user = await api.auth.verifyCode(challenge.challengeId, enteredCode.trim());
+            saveSession(user);
+            navigate(destinationForRole(user.role));
+        } catch (error) {
+            //an expired code or too many wrong tries ends this login attempt
+            if (/log in again/i.test(error.message)) closeVerification(error.message);
+            else setErrors({ twoFactor: error.message });
+        } finally {
+            setIsSubmitting(false);
+        }
+    }
+
+    async function handleResend() {
+        setResendMessage("");
+        setErrors({});
+        try {
+            await api.auth.resendCode(challenge.challengeId);
+            setEnteredCode("");
+            setResendMessage(`A new code was sent to ${challenge.maskedEmail}.`);
+        } catch (error) {
+            if (/log in again|couldn't be sent|isn't set up/i.test(error.message)) closeVerification(error.message);
+            else setErrors({ twoFactor: error.message });
+        }
+    }
 
     //defines what will happen when the submit button (log in) is clicked
     //if username or password is too short, error occurs and user is notified
-    //if no errors are noticed, the username and password are checked by the backend (POST /api/login).
-    //If they're right, the server starts a session and the browser stores its SESSION cookie
-    //(see docs/SESSIONS.md); after that every request is made as this user.
+    //if no errors are noticed, the username and password are checked by the backend (POST /api/login),
+    //which emails a verification code to the address on the account
     async function handleSubmit(event) {
         event.preventDefault();
 
-        const nextErrors = {};
-
-        if (verificationCode) {
-            if (enteredCode !== verificationCode) {
-                setErrors({ twoFactor: "The verification code is incorrect." });
-                return;
-            }
-
-            saveSession(verifiedUser);
-            navigate(verificationDestination);
+        if (challenge) {
+            await handleVerify();
             return;
         }
+
+        const nextErrors = {};
 
         const normalizedUsername = username.trim();
 
@@ -73,36 +103,30 @@ export const Login = () => {
             return;
         }
 
-        let user;
+        setIsSubmitting(true);
         try {
-            user = await api.auth.login(normalizedUsername, password);
+            const nextChallenge = await api.auth.login(normalizedUsername, password);
+            setChallenge(nextChallenge);
+            setEnteredCode("");
+            setResendMessage("");
         } catch (error) {
-            //401 = wrong username or password; anything else = the backend couldn't be reached or failed
+            //401 = wrong username or password; anything else = the email couldn't be sent or the backend failed
             setErrors({ credentials: error.message });
-            return;
+        } finally {
+            setIsSubmitting(false);
         }
-
-        const nextVerificationCode = String(Math.floor(100000 + Math.random() * 900000));
-        setVerificationCode(nextVerificationCode);
-        setEnteredCode("");
-        setVerificationDestination(destinationForRole(user.role));
-        setVerifiedUser(user);
     }
 
-    //closing the verification step cancels the login, so end the session the password check started
+    //closing the verification step cancels the login; no session was started, so just discard the attempt
     function handleVerificationClose() {
-        logout();
-        setVerificationCode("");
-        setEnteredCode("");
-        setVerificationDestination("");
-        setVerifiedUser(null);
-        setErrors({});
+        api.auth.cancelLogin(challenge.challengeId).catch(() => {});
+        closeVerification();
     }
 
     return (
         <>
             <form className="login-form" onSubmit={handleSubmit}>
-                    {sessionExpired && !verificationCode && <p className="field-error" role="status">Your session has ended. Please log in again.</p>}
+                    {sessionExpired && !challenge && <p className="field-error" role="status">Your session has ended. Please log in again.</p>}
                     <label htmlFor="username">Username</label>
                     <input
                         id="username"
@@ -133,13 +157,12 @@ export const Login = () => {
                     />
                     {errors.password && <p id="password-error" className="field-error">{errors.password}</p>}
                     {errors.credentials && <p id="credentials-error" className="field-error">{errors.credentials}</p>}
-                    {verificationCode && (
+                    {challenge && (
                         <div className="two-factor-backdrop">
                             <section className="two-factor-panel" role="dialog" aria-modal="true" aria-labelledby="two-factor-title" aria-live="polite">
                                 <button className="two-factor-close" type="button" aria-label="Close verification dialog" onClick={handleVerificationClose}>X</button>
                                 <p id="two-factor-title" className="two-factor-heading">Two-factor verification</p>
-                                <p>An email with a verification code was sent to {maskEmail(verifiedUser?.email)}.</p>
-                                <strong className="two-factor-code">{verificationCode}</strong>
+                                <p>An email with a 6-digit verification code was sent to {challenge.maskedEmail}. The code expires in 10 minutes.</p>
                                 <label htmlFor="verification-code">Verification code</label>
                                 <input
                                     id="verification-code"
@@ -147,8 +170,9 @@ export const Login = () => {
                                     type="text"
                                     inputMode="numeric"
                                     value={enteredCode}
+                                    autoComplete="one-time-code"
                                     onChange={(event) => {
-                                        setEnteredCode(event.target.value);
+                                        setEnteredCode(event.target.value.replace(/\D/g, "").slice(0, 6));
                                         setErrors((currentErrors) => ({ ...currentErrors, twoFactor: "" }));
                                     }}
                                     maxLength={6}
@@ -158,11 +182,13 @@ export const Login = () => {
                                     required
                                 />
                                 {errors.twoFactor && <p id="two-factor-error" className="field-error">{errors.twoFactor}</p>}
-                                <button className="login-button" type="submit">Verify Code</button>
+                                {resendMessage && <p role="status">{resendMessage}</p>}
+                                <button className="login-button" type="submit" disabled={isSubmitting}>{isSubmitting ? "Checking..." : "Verify Code"}</button>
+                                <button className="two-factor-resend" type="button" onClick={handleResend}>Didn&apos;t get it? Send a new code</button>
                             </section>
                         </div>
                     )}
-                    {!verificationCode && <button className="login-button" type="submit">Log In</button>}
+                    {!challenge && <button className="login-button" type="submit" disabled={isSubmitting}>{isSubmitting ? "Sending code..." : "Log In"}</button>}
             </form>
             <CreateAccountMenu showCreateAccount showChangePassword={false}></CreateAccountMenu>
         </>

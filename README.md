@@ -13,6 +13,11 @@ Connect the database by creating your own db.properties file following db.proper
 test connection in terminal with:
 `java -cp "out;lib/*" childmanagement.ChildManagementMain`
 
+Please review new details in /database/README.md for how to update database
+
+## 2 Factor Athentication Connection
+Create a mail.properties file following mail.properties.example
+
 ## Login Examples
 **Admin Logins**
 

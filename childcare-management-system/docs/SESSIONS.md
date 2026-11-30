@@ -59,13 +59,32 @@ Key terms:
 
 ## 3. Where it happens in the code
 
-### Starting a session — `POST /api/login` ([ApiServer.java](../src/main/java/childmanagement/ApiServer.java))
+### Starting a session — two steps ([ApiServer.java](../src/main/java/childmanagement/ApiServer.java))
+
+Logging in needs the password **and** a code emailed to the address on the account
+(two-factor authentication). The password alone never starts a session.
+
+**Step 1 — `POST /api/login`**
 
 1. `app.authenticate(username, password)` checks the password hash (and that the account isn't archived).
    It only *checks*; it doesn't remember anything.
 2. Any old session this browser had is removed (so you can't keep someone else's session by logging in over it).
-3. `sessions.create(...)` makes a new session with a fresh random ID.
-4. `setSessionCookie(...)` sends `Set-Cookie: SESSION=<id>; HttpOnly; SameSite=Lax; Path=/`.
+3. `twoFactor.start(...)` ([TwoFactorManager.java](../src/main/java/childmanagement/TwoFactorManager.java))
+   makes a pending login ("challenge") with a random ID and a random 6-digit code from `SecureRandom`.
+4. `EmailSender.send(...)` ([EmailSender.java](../src/main/java/childmanagement/EmailSender.java)) emails
+   the code, using the SMTP settings in `mail.properties`.
+5. The browser gets back only `{challengeId, maskedEmail}`. The code is never sent to the browser
+   or printed in the server log, so the only way to learn it is to read the email.
+
+**Step 2 — `POST /api/login/verify`** with `{challengeId, code}`
+
+1. `twoFactor.verify(...)` checks the code. A code expires after 10 minutes, and after 5 wrong
+   tries the pending login is thrown away and the user has to enter their password again.
+2. Only now does `sessions.create(...)` make a new session with a fresh random ID.
+3. `setSessionCookie(...)` sends `Set-Cookie: SESSION=<id>; HttpOnly; SameSite=Lax; Path=/`.
+
+`POST /api/login/resend` emails a new code for the same pending login (at most every 30 seconds),
+and `POST /api/login/cancel` throws a pending login away when the user closes the code dialog.
 
 ### Storing sessions — [SessionManager.java](../src/main/java/childmanagement/SessionManager.java)
 

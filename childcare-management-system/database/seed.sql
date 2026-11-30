@@ -22,6 +22,7 @@
 LOCK TABLES `addchildrequestsqueue` WRITE;
 /*!40000 ALTER TABLE `addchildrequestsqueue` DISABLE KEYS */;
 INSERT INTO `addchildrequestsqueue` (`FirstName`, `LastName`, `AddedAt`) VALUES ('Mia','Perez','2026-10-18 16:00:00.000000');
+INSERT INTO `addchildrequestsqueue` (`FirstName`, `LastName`, `AddedAt`) VALUES ('Abby','Williams','2026-11-30 03:52:15.988358');
 /*!40000 ALTER TABLE `addchildrequestsqueue` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -31,7 +32,6 @@ UNLOCK TABLES;
 
 LOCK TABLES `adduserrequestsqueue` WRITE;
 /*!40000 ALTER TABLE `adduserrequestsqueue` DISABLE KEYS */;
-INSERT INTO `adduserrequestsqueue` (`FirstName`, `LastName`, `AddedAt`) VALUES ('David','Lopez','2026-10-18 15:05:00.000000');
 INSERT INTO `adduserrequestsqueue` (`FirstName`, `LastName`, `AddedAt`) VALUES ('Priya','Nair','2026-10-18 15:00:00.000000');
 /*!40000 ALTER TABLE `adduserrequestsqueue` ENABLE KEYS */;
 UNLOCK TABLES;
@@ -67,6 +67,7 @@ UNLOCK TABLES;
 
 LOCK TABLES `childrequests` WRITE;
 /*!40000 ALTER TABLE `childrequests` DISABLE KEYS */;
+INSERT INTO `childrequests` (`FirstName`, `LastName`, `DateOfBirth`, `PrimaryCaretakerFirstName`, `PrimaryCaretakerLastName`, `MedicationInfo`, `Group`, `RequestType`, `RemovalReason`) VALUES ('Abby','Williams','2022-02-09','Jane','Doe','[{\"name\":\"Epipen\",\"dosage\":\"1 Shot\",\"directions\":\"As needed for allergies\",\"notes\":\"Allergic to tylenol\"}]','Sunflowers','Add',NULL);
 INSERT INTO `childrequests` (`FirstName`, `LastName`, `DateOfBirth`, `PrimaryCaretakerFirstName`, `PrimaryCaretakerLastName`, `MedicationInfo`, `Group`, `RequestType`, `RemovalReason`) VALUES ('Mia','Perez','2023-01-09','Mark','Perez',NULL,'Ladybugs','Add',NULL);
 INSERT INTO `childrequests` (`FirstName`, `LastName`, `DateOfBirth`, `PrimaryCaretakerFirstName`, `PrimaryCaretakerLastName`, `MedicationInfo`, `Group`, `RequestType`, `RemovalReason`) VALUES ('Noah','Doe','2022-07-02','Jane','Doe','Asthma inhaler as needed','Sunflowers','Removal','Family relocating');
 /*!40000 ALTER TABLE `childrequests` ENABLE KEYS */;
@@ -90,12 +91,13 @@ UNLOCK TABLES;
 
 LOCK TABLES `logincredentials` WRITE;
 /*!40000 ALTER TABLE `logincredentials` DISABLE KEYS */;
-INSERT INTO `logincredentials` (`Username`, `Email`, `Password`, `Role`) VALUES ('Admin12','Admin@gmail.com','120000:Bic4P8pQuPazfMlRtFPsHg==:cpvF8teyyiKtKkMhQrdkWq6TmpZCo0BcM+rY5Dd10yc=','Admin');
-INSERT INTO `logincredentials` (`Username`, `Email`, `Password`, `Role`) VALUES ('JaneD03','Jane.Doe@gmail.com','120000:9IMynQdW6c6IS6urvEiK+w==:t9vzfhoq3YDDBG8oxxoi7ZTEF14rFROwJDc2KnPTXow=','Caretaker');
-INSERT INTO `logincredentials` (`Username`, `Email`, `Password`, `Role`) VALUES ('JohnD03','John.Doe@yahoo.com','120000:XILn45LAk73RYxI0YrzulQ==:ASygjkAhSTLMzYMRzufX3ECEuf5G2v9o80E+2D/peAk=','Staff');
-INSERT INTO `logincredentials` (`Username`, `Email`, `Password`, `Role`) VALUES ('MarkP01','Mark.Perez@gmail.com','120000:0uc+L+oBV0dRug2NEf32RQ==:m2NkOyFRyKYWZQuRJek7RRaIoUDvrmBG0smM/amuB1w=','Caretaker');
-INSERT INTO `logincredentials` (`Username`, `Email`, `Password`, `Role`) VALUES ('SaraK09','Sara.Kim@gmail.com','120000:qqusZ9U23HnvRYbbi3EvBg==:LLTUAp492TFex48Gg98T3FVOL0SQ8Hb2GaxGW74I9h0=','Staff');
-INSERT INTO `logincredentials` (`Username`, `Email`, `Password`, `Role`) VALUES ('Staff12','Staff@gmail.com','120000:vsmIawJgx8RZ1VFySB0+iQ==:VXgjqpP9m2sIy/bhVpirrip/Q2zDF8FfBseQwtF5HFI=','Staff');
+INSERT INTO `logincredentials` (`Username`, `Email`, `Password`, `Role`) VALUES ('Admin12','smart.children.app@gmail.com','120000:Bic4P8pQuPazfMlRtFPsHg==:cpvF8teyyiKtKkMhQrdkWq6TmpZCo0BcM+rY5Dd10yc=','Admin');
+INSERT INTO `logincredentials` (`Username`, `Email`, `Password`, `Role`) VALUES ('DaLo91','smart.children.app@gmail.com','120000:+EhUNG384Oi0aFCTr2QXug==:siMZDM7mwIySv2QQV1Ppx+JgLjc+PLLGyDg2D/QE1wo=','Staff');
+INSERT INTO `logincredentials` (`Username`, `Email`, `Password`, `Role`) VALUES ('JaneD03','smart.children.app@gmail.com','120000:9IMynQdW6c6IS6urvEiK+w==:t9vzfhoq3YDDBG8oxxoi7ZTEF14rFROwJDc2KnPTXow=','Caretaker');
+INSERT INTO `logincredentials` (`Username`, `Email`, `Password`, `Role`) VALUES ('JohnD03','smart.children.app@gmail.com','120000:XILn45LAk73RYxI0YrzulQ==:ASygjkAhSTLMzYMRzufX3ECEuf5G2v9o80E+2D/peAk=','Staff');
+INSERT INTO `logincredentials` (`Username`, `Email`, `Password`, `Role`) VALUES ('MarkP01','smart.children.app@gmail.com','120000:0uc+L+oBV0dRug2NEf32RQ==:m2NkOyFRyKYWZQuRJek7RRaIoUDvrmBG0smM/amuB1w=','Caretaker');
+INSERT INTO `logincredentials` (`Username`, `Email`, `Password`, `Role`) VALUES ('SaraK09','smart.children.app@gmail.com','120000:qqusZ9U23HnvRYbbi3EvBg==:LLTUAp492TFex48Gg98T3FVOL0SQ8Hb2GaxGW74I9h0=','Staff');
+INSERT INTO `logincredentials` (`Username`, `Email`, `Password`, `Role`) VALUES ('Staff12','smart.children.app@gmail.com','120000:vsmIawJgx8RZ1VFySB0+iQ==:VXgjqpP9m2sIy/bhVpirrip/Q2zDF8FfBseQwtF5HFI=','Staff');
 /*!40000 ALTER TABLE `logincredentials` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -128,8 +130,8 @@ UNLOCK TABLES;
 
 LOCK TABLES `primarycaretakerrecord` WRITE;
 /*!40000 ALTER TABLE `primarycaretakerrecord` DISABLE KEYS */;
-INSERT INTO `primarycaretakerrecord` (`FirstName`, `LastName`, `Email`, `PhoneNumber`, `AddressLine1`, `AddressLine2`, `City`, `State`, `ZipCode`, `Username`, `ArchivedStatus`) VALUES ('Jane','Doe','Jane.Doe@gmail.com','3334546980','2520 PRESERVE TRL',NULL,'CEDAR PARK','TX','78613','JaneD03','Active');
-INSERT INTO `primarycaretakerrecord` (`FirstName`, `LastName`, `Email`, `PhoneNumber`, `AddressLine1`, `AddressLine2`, `City`, `State`, `ZipCode`, `Username`, `ArchivedStatus`) VALUES ('Mark','Perez','Mark.Perez@gmail.com','5125550142','118 Oak Meadow Dr','Apt 4','AUSTIN','TX','78701','MarkP01','Active');
+INSERT INTO `primarycaretakerrecord` (`FirstName`, `LastName`, `Email`, `PhoneNumber`, `AddressLine1`, `AddressLine2`, `City`, `State`, `ZipCode`, `Username`, `ArchivedStatus`) VALUES ('Jane','Doe','smart.children.app@gmail.com','3334546980','2520 PRESERVE TRL',NULL,'CEDAR PARK','TX','78613','JaneD03','Active');
+INSERT INTO `primarycaretakerrecord` (`FirstName`, `LastName`, `Email`, `PhoneNumber`, `AddressLine1`, `AddressLine2`, `City`, `State`, `ZipCode`, `Username`, `ArchivedStatus`) VALUES ('Mark','Perez','smart.children.app@gmail.com','5125550142','118 Oak Meadow Dr','Apt 4','AUSTIN','TX','78701','MarkP01','Active');
 /*!40000 ALTER TABLE `primarycaretakerrecord` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -159,8 +161,8 @@ UNLOCK TABLES;
 
 LOCK TABLES `secondarycaretakerrecord` WRITE;
 /*!40000 ALTER TABLE `secondarycaretakerrecord` DISABLE KEYS */;
-INSERT INTO `secondarycaretakerrecord` (`FirstName`, `LastName`, `Email`, `PhoneNumber`, `AddressLine1`, `AddressLine2`, `City`, `State`, `ZipCode`, `ArchivedStatus`) VALUES ('Alice','Smith','Alice.Smith2@gmail.com','3482248918','45 Applewood Ct','Apt 225','Dallas','TX','75201','Active');
-INSERT INTO `secondarycaretakerrecord` (`FirstName`, `LastName`, `Email`, `PhoneNumber`, `AddressLine1`, `AddressLine2`, `City`, `State`, `ZipCode`, `ArchivedStatus`) VALUES ('Robert','Perez','Robert.Perez@gmail.com','5125550177','900 Lamar Blvd',NULL,'AUSTIN','TX','78703','Active');
+INSERT INTO `secondarycaretakerrecord` (`FirstName`, `LastName`, `Email`, `PhoneNumber`, `AddressLine1`, `AddressLine2`, `City`, `State`, `ZipCode`, `ArchivedStatus`) VALUES ('Alice','Smith','smart.children.app@gmail.com','3482248918','45 Applewood Ct','Apt 225','Dallas','TX','75201','Active');
+INSERT INTO `secondarycaretakerrecord` (`FirstName`, `LastName`, `Email`, `PhoneNumber`, `AddressLine1`, `AddressLine2`, `City`, `State`, `ZipCode`, `ArchivedStatus`) VALUES ('Robert','Perez','smart.children.app@gmail.com','5125550177','900 Lamar Blvd',NULL,'AUSTIN','TX','78703','Active');
 /*!40000 ALTER TABLE `secondarycaretakerrecord` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -170,9 +172,10 @@ UNLOCK TABLES;
 
 LOCK TABLES `staffrecords` WRITE;
 /*!40000 ALTER TABLE `staffrecords` DISABLE KEYS */;
-INSERT INTO `staffrecords` (`FirstName`, `LastName`, `Email`, `PhoneNumber`, `Username`, `ArchivedStatus`) VALUES ('John','Doe','John.Doe@yahoo.com','3451237890','JohnD03','Active');
-INSERT INTO `staffrecords` (`FirstName`, `LastName`, `Email`, `PhoneNumber`, `Username`, `ArchivedStatus`) VALUES ('Sara','Kim','Sara.Kim@gmail.com','2145550188','SaraK09','Active');
-INSERT INTO `staffrecords` (`FirstName`, `LastName`, `Email`, `PhoneNumber`, `Username`, `ArchivedStatus`) VALUES ('Staff','Member','Staff@gmail.com','4456345690','Staff12','Active');
+INSERT INTO `staffrecords` (`FirstName`, `LastName`, `Email`, `PhoneNumber`, `Username`, `ArchivedStatus`) VALUES ('David','Lopez','smart.children.app@gmail.com','9725550166','DaLo91','Active');
+INSERT INTO `staffrecords` (`FirstName`, `LastName`, `Email`, `PhoneNumber`, `Username`, `ArchivedStatus`) VALUES ('John','Doe','smart.children.app@gmail.com','3451237890','JohnD03','Active');
+INSERT INTO `staffrecords` (`FirstName`, `LastName`, `Email`, `PhoneNumber`, `Username`, `ArchivedStatus`) VALUES ('Sara','Kim','smart.children.app@gmail.com','2145550188','SaraK09','Active');
+INSERT INTO `staffrecords` (`FirstName`, `LastName`, `Email`, `PhoneNumber`, `Username`, `ArchivedStatus`) VALUES ('Staff','Member','smart.children.app@gmail.com','4456345690','Staff12','Active');
 /*!40000 ALTER TABLE `staffrecords` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -182,9 +185,8 @@ UNLOCK TABLES;
 
 LOCK TABLES `userrequests` WRITE;
 /*!40000 ALTER TABLE `userrequests` DISABLE KEYS */;
-INSERT INTO `userrequests` (`FirstName`, `LastName`, `Email`, `PhoneNumber`, `AddressLine1`, `AddressLine2`, `City`, `State`, `ZipCode`, `AccountType`, `RequestType`, `RemovalReason`) VALUES ('Sara','Kim','Sara.Kim@gmail.com','2145550188','1200 San Jacinto Blvd',NULL,'AUSTIN','TX','78701','Staff','Removal','Resigned from position');
-INSERT INTO `userrequests` (`FirstName`, `LastName`, `Email`, `PhoneNumber`, `AddressLine1`, `AddressLine2`, `City`, `State`, `ZipCode`, `AccountType`, `RequestType`, `RemovalReason`) VALUES ('David','Lopez','David.Lopez@gmail.com','9725550166','500 Maple Park Dr','Suite 200','DALLAS','TX','75201','Staff','Add',NULL);
-INSERT INTO `userrequests` (`FirstName`, `LastName`, `Email`, `PhoneNumber`, `AddressLine1`, `AddressLine2`, `City`, `State`, `ZipCode`, `AccountType`, `RequestType`, `RemovalReason`) VALUES ('Priya','Nair','Priya.Nair@gmail.com','4695550133','77 Willow Creek Ln',NULL,'PLANO','TX','75024','Caretaker','Add',NULL);
+INSERT INTO `userrequests` (`FirstName`, `LastName`, `Email`, `PhoneNumber`, `AddressLine1`, `AddressLine2`, `City`, `State`, `ZipCode`, `AccountType`, `RequestType`, `RemovalReason`) VALUES ('Sara','Kim','smart.children.app@gmail.com','2145550188','1200 San Jacinto Blvd',NULL,'AUSTIN','TX','78701','Staff','Removal','Resigned from position');
+INSERT INTO `userrequests` (`FirstName`, `LastName`, `Email`, `PhoneNumber`, `AddressLine1`, `AddressLine2`, `City`, `State`, `ZipCode`, `AccountType`, `RequestType`, `RemovalReason`) VALUES ('Priya','Nair','smart.children.app@gmail.com','4695550133','77 Willow Creek Ln',NULL,'PLANO','TX','75024','Caretaker','Add',NULL);
 /*!40000 ALTER TABLE `userrequests` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;

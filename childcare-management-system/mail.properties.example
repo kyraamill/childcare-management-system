@@ -1,0 +1,20 @@
+# Email (SMTP) settings for the Java backend. Logging in emails a verification code to the
+# address on the user's account, using these settings.
+# Copy this file to mail.properties (same folder) and fill in your own values.
+# mail.properties is in .gitignore, so your password is never committed.
+#
+# Gmail:
+#   1. Turn on 2-Step Verification for the Google account that will send the emails.
+#   2. Create an App Password at https://myaccount.google.com/apppasswords
+#   3. Put that 16-letter App Password in mail.password (without the spaces).
+#      Your normal Gmail password will NOT work.
+
+mail.host=smtp.gmail.com
+# ssl = port 465 (TLS from the start), starttls = port 587
+mail.security=ssl
+mail.port=465
+mail.username=your.address@gmail.com
+mail.password=
+# The address and name the email comes from (defaults to mail.username / "Smart Children")
+mail.from=
+mail.fromName=Smart Children

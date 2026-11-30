@@ -24,8 +24,9 @@ import java.util.concurrent.Executors;
  * Vite's dev server forwards /api/* to this server (see vite.config.js).
  *
  * Logins and permissions (explained in detail in docs/SESSIONS.md):
- *  - POST /api/login checks the password, starts a session (SessionManager) and sends the
- *    session ID back in a cookie. The browser then sends that cookie with every request.
+ *  - POST /api/login checks the password and emails a verification code (TwoFactorManager,
+ *    EmailSender). POST /api/login/verify checks that code, starts a session (SessionManager) and
+ *    sends the session ID back in a cookie. The browser then sends that cookie with every request.
  *  - Every route is registered with the roles allowed to call it (see the Access constants).
  *    Before a route runs, handle() looks up the caller's session from the cookie and refuses the
  *    request with 401 (not logged in) or 403 (logged in, but not allowed).
@@ -112,6 +113,7 @@ public class ApiServer {
 
     private final ChildManagementMain app = new ChildManagementMain();
     private final SessionManager sessions = new SessionManager();
+    private final TwoFactorManager twoFactor = new TwoFactorManager();
     private final Map<String, Endpoint> routes = new HashMap<>();
 
     public ApiServer() {
@@ -124,16 +126,41 @@ public class ApiServer {
 
     private void registerRoutes() {
         // ---------------- login / logout ----------------
+        // Step 1 of 2: check the password and email a verification code. No session is started
+        // yet, so the password alone doesn't log anyone in. Returns {challengeId, maskedEmail}.
         post("/api/login", PUBLIC, req -> {
             LoginCredentials account = app.authenticate(req.str("username"), req.str("password"));
             if (account == null) throw new UnauthorizedException("Incorrect username or password.");
+            if (account.getEmail() == null || account.getEmail().isBlank()) {
+                throw new IllegalStateException("This account has no email address, so a verification code can't be "
+                        + "sent. Ask an administrator to add one.");
+            }
 
             // If this browser was already logged in (maybe as someone else), end that session first.
             sessions.remove(sessionIdFrom(req.exchange()));
+            clearSessionCookie(req.exchange());
+            TwoFactorManager.Challenge challenge = twoFactor.start(account);
+            sendVerificationEmail(challenge);
+            Map<String, Object> result = new LinkedHashMap<>();
+            result.put("challengeId", challenge.id);
+            result.put("maskedEmail", TwoFactorManager.maskEmail(account.getEmail()));
+            return result;
+        });
+        // Step 2 of 2: the emailed code. Only now is the session started and the cookie set.
+        post("/api/login/verify", PUBLIC, req -> {
+            LoginCredentials account = twoFactor.verify(req.str("challengeId"), req.str("code"));
             String[] name = personName(account);
             SessionManager.Session session = sessions.create(account, name[0], name[1]);
             setSessionCookie(req.exchange(), session.id);
             return userInfo(session);
+        });
+        post("/api/login/resend", PUBLIC, req -> {
+            sendVerificationEmail(twoFactor.find(req.str("challengeId")));
+            return ok();
+        });
+        post("/api/login/cancel", PUBLIC, req -> {
+            twoFactor.cancel(req.optionalStr("challengeId"));
+            return ok();
         });
         post("/api/logout", PUBLIC, req -> {
             sessions.remove(sessionIdFrom(req.exchange()));
@@ -458,6 +485,30 @@ public class ApiServer {
         return info;
     }
 
+    /**
+     * Makes a new code for the pending login and emails it to the account's address. The code is
+     * only ever in the email: it isn't returned to the browser or printed in the server log.
+     * If the email can't be sent, the pending login is thrown away so the user starts again.
+     */
+    private void sendVerificationEmail(TwoFactorManager.Challenge challenge) {
+        String code = twoFactor.newCode(challenge);
+        String minutes = String.valueOf(TwoFactorManager.CODE_LIFETIME.toMinutes());
+        try {
+            EmailSender.send(challenge.login.getEmail(), "Your Smart Children verification code",
+                    "Hello,\n\n"
+                    + "Your Smart Children verification code is: " + code + "\n\n"
+                    + "Enter it on the login page to finish logging in. It expires in " + minutes + " minutes.\n\n"
+                    + "If you didn't try to log in, someone may know your password. Please change it.\n");
+        } catch (IllegalStateException e) {
+            twoFactor.cancel(challenge.id);
+            throw e; // mail.properties isn't set up; the message says what to do
+        } catch (Exception e) {
+            twoFactor.cancel(challenge.id);
+            System.err.println("Could not send verification email: " + e.getMessage());
+            throw new IllegalStateException("The verification email couldn't be sent. Please try again later.");
+        }
+    }
+
     /** {first, last} from the staff or caretaker record, or {null, null} (e.g. for the administrator). */
     private static String[] personName(LoginCredentials c) {
         try {
@@ -576,6 +627,11 @@ public class ApiServer {
 
     public static void main(String[] args) throws IOException {
         int port = Integer.parseInt(System.getProperty("api.port", "8080"));
+        // Logging in emails a verification code, so say right away if email isn't set up.
+        if (!EmailSender.isConfigured()) {
+            System.err.println("Warning: email is not set up (see mail.properties.example). Nobody can log in "
+                    + "until it is, because the verification code can't be sent.");
+        }
         new ApiServer().start(port);
     }
 }
