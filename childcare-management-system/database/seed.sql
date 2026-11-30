@@ -105,6 +105,7 @@ UNLOCK TABLES;
 
 LOCK TABLES `medications` WRITE;
 /*!40000 ALTER TABLE `medications` DISABLE KEYS */;
+INSERT INTO `medications` (`ChildFirstName`, `ChildLastName`, `Name`, `Directions`, `Dosage`, `Notes`) VALUES ('Emma','Doe','Tylenol','1x every 3 hours','50 ml',NULL);
 /*!40000 ALTER TABLE `medications` ENABLE KEYS */;
 UNLOCK TABLES;
 
