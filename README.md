@@ -1,5 +1,5 @@
 # Childcare Management System
-React Web Application
+React Web Application (working on backend integration to frontend)
 ## Installation Instructions
 `npm install`
 
