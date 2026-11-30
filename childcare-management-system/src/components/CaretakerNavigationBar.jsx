@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ChangePasswordDialog } from "./CreateAccountMenu";
+import { logout } from "../api/session";
 
 function CaretakerNavigationBar() {
 	const navigate = useNavigate();
@@ -8,8 +9,8 @@ function CaretakerNavigationBar() {
 	const [showChangePasswordDialog, setShowChangePasswordDialog] = useState(false);
 	const [displayName] = useState(() => sessionStorage.getItem("caretakerDisplayName") || "Caretaker account");
 
-	function handleLogout() {
-		sessionStorage.removeItem("caretakerDisplayName");
+	async function handleLogout() {
+		await logout();
 		navigate("/");
 	}
 

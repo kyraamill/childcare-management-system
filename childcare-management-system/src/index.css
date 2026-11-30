@@ -2382,14 +2382,41 @@ button.child-profile-list-item {
   color: #a15c00;
 }
 
+/* shown when an unpaid bill is past its due date */
+.payment-overdue-label {
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  color: #9b1c1c;
+  background: #fde2e2;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.payment-overdue-text {
+  color: #9b1c1c;
+}
+
 .caretaker-make-payment {
   display: grid;
+  /* minmax(0, 1fr) stops long field content (like the bill dropdown) from widening the panel */
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: 14px;
+  min-width: 0;
 }
 
 .caretaker-make-payment .staff-form-field {
   margin: 0;
+  min-width: 0;
+}
+
+.caretaker-make-payment select,
+.caretaker-make-payment input {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .caretaker-card-details {
@@ -2779,6 +2806,12 @@ button.child-profile-list-item {
 .staff-child-status.present {
   color: #075b39;
   background: #e6f7ef;
+}
+
+.staff-child-status.overdue {
+  margin-left: 6px;
+  color: #9b1c1c;
+  background: #fde2e2;
 }
 
 .staff-request-details {

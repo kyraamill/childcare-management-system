@@ -105,6 +105,15 @@ public final class Json {
 
     // ------------------------------------------------------------------ reading
 
+    /** Parses any JSON value: a Map, List, String, Double, Boolean or null. */
+    public static Object parse(String text) {
+        Parser p = new Parser(text);
+        Object value = p.readValue();
+        p.skipWhitespace();
+        if (p.pos != text.length()) throw new IllegalArgumentException("Unexpected text after JSON value");
+        return value;
+    }
+
     /** Parses a JSON object. Empty input gives an empty map. */
     @SuppressWarnings("unchecked")
     public static Map<String, Object> parseObject(String text) {

@@ -1,46 +1,14 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import NavigationBar from "./NavigationBar";
+import LoadState from "./LoadState";
 import { usStateAbbreviations } from "../data/us-states";
-
-const users = [
-	{
-		id: "usr-001",
-		firstName: "Amelia",
-		lastName: "Johnson",
-		username: "ajohnson44",
-		email: "amelia.johnson@example.com",
-		mailingAddress: "1428 Maple Street, Springfield, IL 62704",
-		phone: "(217) 555-0142",
-		accountType: "Caretaker",
-		status: "Active",
-	},
-	{
-		id: "usr-002",
-		firstName: "Marcus",
-		lastName: "Williams",
-		username: "mwilliams51",
-		email: "marcus.williams@example.com",
-		mailingAddress: "815 Oak Avenue, Springfield, IL 62703",
-		phone: "(217) 555-0188",
-		accountType: "Staff member",
-		status: "Active",
-	},
-	{
-		id: "usr-003",
-		firstName: "Sofia",
-		lastName: "Martinez",
-		username: "smartinez03",
-		email: "sofia.martinez@example.com",
-		mailingAddress: "2309 Pine Road, Springfield, IL 62704",
-		phone: "(217) 555-0164",
-		accountType: "Staff member",
-		status: "Pending",
-	},
-];
+import { api } from "../api";
+import { formatAddress } from "../api/records";
+import { useApiData } from "../api/useApiData";
 
 function formatPhoneNumber(phone) {
-	const digits = phone.replace(/\D/g, "");
+	const digits = (phone ?? "").replace(/\D/g, "");
 
 	if (digits.length !== 10) {
 		return phone;
@@ -49,23 +17,34 @@ function formatPhoneNumber(phone) {
 	return `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
 }
 
-function extractAddressState(address) {
-	return address.match(/,\s*([A-Z]{2})\s+\d{5}(?:-\d{4})?$/)?.[1] || "";
-}
-
-function updateAddressState(address, state) {
-	return address.replace(/,\s*[A-Z]{2}(?=\s+\d{5}(?:-\d{4})?$)/, `, ${state}`);
+//every account with a login: staff members and primary caretakers
+async function loadAccounts() {
+	const [staff, caretakers] = await Promise.all([api.staff.getAll(), api.primaryCaretakers.getAll()]);
+	const toAccount = (person, accountType) => ({
+		...person,
+		id: person.username,
+		accountType,
+		mailingAddress: formatAddress(person),
+		status: person.archivedStatus ? "Archived" : "Active",
+	});
+	return [
+		...staff.map((person) => toAccount(person, "Staff member")),
+		...caretakers.map((person) => toAccount(person, "Caretaker")),
+	].sort((a, b) => `${a.lastName} ${a.firstName}`.localeCompare(`${b.lastName} ${b.firstName}`));
 }
 
 function UserSearch() {
 	const navigate = useNavigate();
-	const [userAccounts, setUserAccounts] = useState(users);
+	const { data, isLoading, error, reload } = useApiData(loadAccounts, []);
+	const userAccounts = data ?? [];
 	const [searchTerm, setSearchTerm] = useState("");
-	const [selectedUser, setSelectedUser] = useState(null);
+	const [selectedUserId, setSelectedUserId] = useState(null);
 	const [isEditing, setIsEditing] = useState(false);
 	const [editedUser, setEditedUser] = useState(null);
 	const [editErrors, setEditErrors] = useState({});
 	const [showSaveConfirmation, setShowSaveConfirmation] = useState(false);
+	const [saveMessage, setSaveMessage] = useState("");
+	const selectedUser = userAccounts.find((user) => user.id === selectedUserId) ?? null;
 
 	const matchingUsers = userAccounts.filter((user) => {
 		const searchableText = `${user.firstName} ${user.lastName} ${user.username} ${user.email}`.toLowerCase();
@@ -87,29 +66,23 @@ function UserSearch() {
 	}
 
 	function selectUser(user) {
-		setSelectedUser(user);
+		setSelectedUserId(user?.id ?? null);
 		setEditedUser(user ? { ...user } : null);
 		setIsEditing(false);
 		setEditErrors({});
+		setSaveMessage("");
 	}
 
 	function handleEditChange(event) {
 		const { name, value } = event.target;
-		setEditedUser((currentUser) => {
-			if (name === "addressState") {
-				return { ...currentUser, addressState: value, mailingAddress: updateAddressState(currentUser.mailingAddress, value) };
-			}
-			if (name === "mailingAddress") {
-				return { ...currentUser, mailingAddress: value, addressState: extractAddressState(value) };
-			}
-			return { ...currentUser, [name]: value };
-		});
+		setEditedUser((currentUser) => ({ ...currentUser, [name]: value }));
 		setEditErrors((currentErrors) => ({ ...currentErrors, [name]: "" }));
 	}
 
 	function startEditing() {
-		setEditedUser({ ...selectedUser, addressState: extractAddressState(selectedUser.mailingAddress), phone: formatPhoneNumber(selectedUser.phone) });
+		setEditedUser({ ...selectedUser, phone: formatPhoneNumber(selectedUser.phone), addressLine2: selectedUser.addressLine2 ?? "" });
 		setEditErrors({});
+		setSaveMessage("");
 		setIsEditing(true);
 	}
 
@@ -118,18 +91,17 @@ function UserSearch() {
 		const nextErrors = {};
 		const emailPattern = /^[^\s@]+@[^\s@]+\.com$/i;
 		const phoneCharactersPattern = /^[\d\s().-]+$/;
+		const isCaretaker = editedUser.accountType.toLowerCase() === "caretaker";
 
 		if (!editedUser.email.trim()) {
 			nextErrors.email = "Email address is required.";
 		} else if (!emailPattern.test(editedUser.email.trim())) {
 			nextErrors.email = "Enter an email address ending in .com, such as name@example.com.";
 		}
-		if (editedUser.accountType.toLowerCase() === "caretaker" && !editedUser.mailingAddress.trim()) {
-			nextErrors.mailingAddress = "Mailing address is required.";
-		}
-		if (editedUser.accountType.toLowerCase() === "caretaker" && !editedUser.addressState) {
-			nextErrors.addressState = "Select a state abbreviation.";
-		}
+		if (isCaretaker && !editedUser.addressLine1?.trim()) nextErrors.addressLine1 = "Street address is required.";
+		if (isCaretaker && !editedUser.city?.trim()) nextErrors.city = "City is required.";
+		if (isCaretaker && !editedUser.state) nextErrors.state = "Select a state abbreviation.";
+		if (isCaretaker && !/^\d{5}(-\d{4})?$/.test(editedUser.zipcode?.trim() ?? "")) nextErrors.zipcode = "Enter a 5-digit ZIP code.";
 		if (!editedUser.phone.trim()) {
 			nextErrors.phone = "Phone number is required.";
 		} else if (!phoneCharactersPattern.test(editedUser.phone.trim()) || editedUser.phone.replace(/\D/g, "").length !== 10) {
@@ -144,21 +116,44 @@ function UserSearch() {
 		setShowSaveConfirmation(true);
 	}
 
-	function confirmSaveChanges() {
-		const { addressState, ...userToSave } = editedUser;
-		setUserAccounts((currentUsers) => currentUsers.map((user) => (
-			user.id === editedUser.id ? userToSave : user
-		)));
-		setSelectedUser(userToSave);
+	//saves to staffrecords or primarycaretakerrecord (and the login's email)
+	async function confirmSaveChanges() {
+		const contact = { email: editedUser.email.trim(), phone: editedUser.phone.replace(/\D/g, "") };
+		try {
+			if (editedUser.accountType.toLowerCase() === "caretaker") {
+				await api.primaryCaretakers.update({
+					...contact,
+					firstName: editedUser.firstName,
+					lastName: editedUser.lastName,
+					addressLine1: editedUser.addressLine1.trim(),
+					addressLine2: editedUser.addressLine2.trim() || null,
+					city: editedUser.city.trim(),
+					state: editedUser.state,
+					zipcode: editedUser.zipcode.trim(),
+				});
+			} else {
+				await api.staff.update({ ...contact, username: editedUser.username });
+			}
+		} catch (saveError) {
+			setShowSaveConfirmation(false);
+			setSaveMessage(`Could not save changes: ${saveError.message}`);
+			return;
+		}
 		setIsEditing(false);
 		setEditErrors({});
 		setShowSaveConfirmation(false);
+		setSaveMessage("Changes saved.");
+		reload();
 	}
 
 	function handleEditCancel() {
 		setEditedUser(selectedUser ? { ...selectedUser } : null);
 		setIsEditing(false);
 		setEditErrors({});
+	}
+
+	function fieldError(name) {
+		return editErrors[name] && <span id={`${name}-error`} className="edit-field-error">{editErrors[name]}</span>;
 	}
 
 	return (
@@ -183,7 +178,7 @@ function UserSearch() {
 								type="search"
 								value={searchTerm}
 								onChange={handleSearchChange}
-								placeholder="e.g. amelia or example.com"
+								placeholder="e.g. jane or gmail.com"
 							/>
 							<button className="login-button user-search-button" type="submit">Search</button>
 						</div>
@@ -194,7 +189,8 @@ function UserSearch() {
 					</p>
 
 					<div className="user-list" role="listbox" aria-label="Matching user accounts">
-						{matchingUsers.length > 0 ? matchingUsers.map((user) => (
+						<LoadState isLoading={isLoading} error={error} what="accounts" />
+						{!isLoading && !error && (matchingUsers.length > 0 ? matchingUsers.map((user) => (
 							<button
 								className={`user-list-item ${selectedUser?.id === user.id ? "selected" : ""}`}
 								key={user.id}
@@ -209,11 +205,12 @@ function UserSearch() {
 									<span>@{user.username}</span>
 								</span>
 							</button>
-						)) : <p className="empty-queue">No accounts match your search.</p>}
+						)) : <p className="empty-queue">No accounts match your search.</p>)}
 					</div>
 				</div>
 
 				<div className="user-details-panel">
+					{saveMessage && <p className="request-status" role="status">{saveMessage}</p>}
 					{selectedUser ? (
 						isEditing ? (
 							<form className="user-edit-form" onSubmit={handleEditSubmit} noValidate>
@@ -222,12 +219,15 @@ function UserSearch() {
 									<label>First name<span className="user-readonly-value">{editedUser.firstName}</span></label>
 									<label>Last name<span className="user-readonly-value">{editedUser.lastName}</span></label>
 									<label>Username<span className="user-readonly-value">{editedUser.username}</span></label>
-									<label>Email address *<input name="email" type="email" value={editedUser.email} onChange={handleEditChange} required aria-invalid={Boolean(editErrors.email)} aria-describedby={editErrors.email ? "email-error" : undefined} />{editErrors.email && <span id="email-error" className="edit-field-error">{editErrors.email}</span>}</label>
+									<label>Email address *<input name="email" type="email" value={editedUser.email} onChange={handleEditChange} required aria-invalid={Boolean(editErrors.email)} aria-describedby={editErrors.email ? "email-error" : undefined} />{fieldError("email")}</label>
 									{editedUser.accountType.toLowerCase() === "caretaker" && <>
-										<label>Mailing address *<input name="mailingAddress" value={editedUser.mailingAddress} onChange={handleEditChange} required aria-invalid={Boolean(editErrors.mailingAddress)} aria-describedby={editErrors.mailingAddress ? "mailing-address-error" : undefined} />{editErrors.mailingAddress && <span id="mailing-address-error" className="edit-field-error">{editErrors.mailingAddress}</span>}</label>
-										<label>State *<select name="addressState" value={editedUser.addressState || ""} onChange={handleEditChange} required aria-invalid={Boolean(editErrors.addressState)} aria-describedby={editErrors.addressState ? "address-state-error" : undefined}><option value="">Select state</option>{usStateAbbreviations.map((state) => <option key={state} value={state}>{state}</option>)}</select>{editErrors.addressState && <span id="address-state-error" className="edit-field-error">{editErrors.addressState}</span>}</label>
+										<label>Street address *<input name="addressLine1" value={editedUser.addressLine1 ?? ""} onChange={handleEditChange} maxLength={50} required aria-invalid={Boolean(editErrors.addressLine1)} aria-describedby={editErrors.addressLine1 ? "addressLine1-error" : undefined} />{fieldError("addressLine1")}</label>
+										<label>Address line 2<input name="addressLine2" value={editedUser.addressLine2 ?? ""} onChange={handleEditChange} maxLength={50} /></label>
+										<label>City *<input name="city" value={editedUser.city ?? ""} onChange={handleEditChange} maxLength={50} required aria-invalid={Boolean(editErrors.city)} aria-describedby={editErrors.city ? "city-error" : undefined} />{fieldError("city")}</label>
+										<label>State *<select name="state" value={editedUser.state || ""} onChange={handleEditChange} required aria-invalid={Boolean(editErrors.state)} aria-describedby={editErrors.state ? "state-error" : undefined}><option value="">Select state</option>{usStateAbbreviations.map((state) => <option key={state} value={state}>{state}</option>)}</select>{fieldError("state")}</label>
+										<label>ZIP code *<input name="zipcode" value={editedUser.zipcode ?? ""} onChange={handleEditChange} inputMode="numeric" required aria-invalid={Boolean(editErrors.zipcode)} aria-describedby={editErrors.zipcode ? "zipcode-error" : undefined} />{fieldError("zipcode")}</label>
 									</>}
-									<label>Phone number *<input name="phone" type="tel" value={editedUser.phone} onChange={handleEditChange} required placeholder="(###)###-####" aria-invalid={Boolean(editErrors.phone)} aria-describedby={editErrors.phone ? "phone-error" : undefined} />{editErrors.phone && <span id="phone-error" className="edit-field-error">{editErrors.phone}</span>}</label>
+									<label>Phone number *<input name="phone" type="tel" value={editedUser.phone} onChange={handleEditChange} required placeholder="(###)###-####" aria-invalid={Boolean(editErrors.phone)} aria-describedby={editErrors.phone ? "phone-error" : undefined} />{fieldError("phone")}</label>
 									<label>Account Type<span className="user-readonly-value">{editedUser.accountType}</span></label>
 								</div>
 								<div className="user-edit-actions">
@@ -248,6 +248,7 @@ function UserSearch() {
 									{selectedUser.accountType.toLowerCase() === "caretaker" && <div><dt>Mailing address</dt><dd>{selectedUser.mailingAddress}</dd></div>}
 									<div><dt>Phone number</dt><dd>{formatPhoneNumber(selectedUser.phone)}</dd></div>
 									<div><dt>Account Type</dt><dd>{selectedUser.accountType}</dd></div>
+									<div><dt>Status</dt><dd>{selectedUser.status}</dd></div>
 								</dl>
 							</>
 						)

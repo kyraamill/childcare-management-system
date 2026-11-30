@@ -1,30 +1,43 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import CaretakerNavigationBar from "../components/CaretakerNavigationBar";
+import LoadState from "../components/LoadState";
+import { api } from "../api";
+import { getSessionUser, fullName } from "../api/session";
+import { attendanceEvents } from "../api/records";
+import { useApiData } from "../api/useApiData";
 
-const children = [
-	{ id: 1, name: "Avery Johnson", group: "Bluebirds", primaryCaretaker: "Jane Doe" },
-	{ id: 2, name: "Jordan Williams", group: "Bluebirds", primaryCaretaker: "Tanya Williams" },
-	{ id: 3, name: "Sofia Martinez", group: "Sunflowers", primaryCaretaker: "Jane Doe" },
-];
-
-const attendanceRecords = [
-	{ id: 1, childId: 1, date: "2026-09-15", time: "08:15", action: "Dropped off", caretaker: "Maria Johnson" },
-	{ id: 2, childId: 1, date: "2026-09-14", time: "16:55", action: "Picked up", caretaker: "David Johnson" },
-	{ id: 3, childId: 3, date: "2026-09-14", time: "08:30", action: "Dropped off", caretaker: "Luis Martinez" },
-];
+//the caretaker's children, plus every attendance record for each of them
+async function loadAttendance(user) {
+	if (!user?.firstName) return { children: [], events: [] };
+	const children = (await api.children.getByCaretaker(user.firstName, user.lastName)).filter((child) => !child.archivedStatus);
+	const records = (await Promise.all(children.map((child) => api.attendance.getByChild(child.firstName, child.lastName)))).flat();
+	return {
+		children: children.map((child) => ({ id: fullName(child), name: fullName(child), group: child.group || "Unassigned" })),
+		events: attendanceEvents(records),
+	};
+}
 
 function CaretakerAttendancePage() {
 	const [searchParams] = useSearchParams();
-	const caretakerName = sessionStorage.getItem("caretakerDisplayName") || "Jane Doe";
-	const primaryChildren = children.filter((child) => child.primaryCaretaker.toLowerCase() === caretakerName.trim().toLowerCase());
-	const requestedChild = children.find((child) => child.name === searchParams.get("child"));
-	const [selectedChildId, setSelectedChildId] = useState(requestedChild?.id || primaryChildren[0]?.id);
+	const user = getSessionUser();
+	const { data, isLoading, error } = useApiData(() => loadAttendance(user), [user?.username]);
+	const primaryChildren = data?.children ?? [];
+	const [selectedChildId, setSelectedChildId] = useState(searchParams.get("child"));
 	const [selectedDate, setSelectedDate] = useState("");
 	const selectedChild = primaryChildren.find((child) => child.id === selectedChildId) || primaryChildren[0];
-	const childRecords = selectedChild ? attendanceRecords.filter((record) => (
-		record.childId === selectedChild.id && (!selectedDate || record.date === selectedDate)
+	const childRecords = selectedChild ? (data?.events ?? []).filter((record) => (
+		record.childName === selectedChild.name && (!selectedDate || record.date === selectedDate)
 	)) : [];
+
+	if (isLoading || error) {
+		return (
+			<main className="staff-page caretaker-page">
+				<CaretakerNavigationBar />
+				<section className="caretaker-request-panel"><LoadState isLoading={isLoading} error={error} what="attendance records" /></section>
+			</main>
+		);
+	}
 
 	if (!selectedChild) {
 		return (

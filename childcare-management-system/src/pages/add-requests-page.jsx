@@ -1,64 +1,58 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import NavigationBar from "../components/NavigationBar";
-
-const initialRequests = [
-	{
-		id: 1,
-		firstName: "Avery",
-		lastName: "Johnson",
-        username: "ajohnson24",
-        accountType: "Caretaker",
-		email: "avery.johnson@example.com",
-		mailingAddress: "1428 Maple Street, Springfield, IL 62704",
-		phone: "(217) 555-0142",
-	},
-	{
-		id: 2,
-		firstName: "Jordan",
-		lastName: "Williams",
-        username: "jwilliams19",
-		accountType: "Staff member",
-		email: "jordan.williams@example.com",
-		mailingAddress: "86 Oak Avenue, Springfield, IL 62703",
-		phone: "(217) 555-0188",
-	},
-	{
-		id: 3,
-		firstName: "Morgan",
-		lastName: "Lee",
-        username: "mlee90",
-        accountType: "Caretaker",
-		email: "morgan.lee@example.com",
-		mailingAddress: "510 Cedar Lane, Springfield, IL 62702",
-		phone: "(217) 555-0116",
-	},
-];
+import LoadState from "../components/LoadState";
+import { api } from "../api";
+import { fullName } from "../api/session";
+import { accountTypeLabel, formatAddress } from "../api/records";
+import { useApiData } from "../api/useApiData";
 
 function AddRequestPage() {
 	const navigate = useNavigate();
-	const [requests, setRequests] = useState(initialRequests);
-	const [selectedRequestId, setSelectedRequestId] = useState(initialRequests[0].id);
+	//"Add" user requests waiting in the queue, oldest first
+	const { data, isLoading, error, reload } = useApiData(() => api.userRequests.getQueue("Add"), []);
+	const requests = (data ?? []).map((request) => ({
+		...request,
+		id: fullName(request),
+		accountType: accountTypeLabel(request.accountType),
+		mailingAddress: formatAddress(request),
+	}));
+	const [selectedRequestId, setSelectedRequestId] = useState(null);
 	const [decisionMessage, setDecisionMessage] = useState("");
 	const [pendingDecision, setPendingDecision] = useState(null);
+	const [newLogin, setNewLogin] = useState(null);
+	const [isSaving, setIsSaving] = useState(false);
 
-	const selectedRequest = requests.find((request) => request.id === selectedRequestId);
+	const selectedRequest = requests.find((request) => request.id === selectedRequestId) || requests[0];
 
 	function handleDecision(decision) {
 		if (!selectedRequest) return;
 		setPendingDecision({ decision, request: selectedRequest });
 	}
 
-	function confirmDecision() {
+	//approving creates the login and the staff / caretaker record; denying deletes the request
+	async function confirmDecision() {
 		if (!pendingDecision) return;
 		const { decision, request } = pendingDecision;
-
-		const requestIndex = requests.findIndex((currentRequest) => currentRequest.id === request.id);
-		const nextRequest = requests[requestIndex + 1] || requests[requestIndex - 1];
-		setRequests((currentRequests) => currentRequests.filter((currentRequest) => currentRequest.id !== request.id));
-		setSelectedRequestId(nextRequest?.id ?? null);
-		setDecisionMessage(`${request.firstName} ${request.lastName}'s request was ${decision}.`);
-		setPendingDecision(null);
+		setIsSaving(true);
+		try {
+			if (decision === "approved") {
+				const result = await api.userRequests.approve(request.firstName, request.lastName);
+				if (result?.username) setNewLogin({ ...result, name: request.id, email: request.email });
+			} else {
+				await api.userRequests.reject(request.firstName, request.lastName);
+			}
+			const requestIndex = requests.findIndex((currentRequest) => currentRequest.id === request.id);
+			const nextRequest = requests[requestIndex + 1] || requests[requestIndex - 1];
+			setSelectedRequestId(nextRequest?.id ?? null);
+			setDecisionMessage(`${request.firstName} ${request.lastName}'s request was ${decision}.`);
+			reload();
+		} catch (decisionError) {
+			setDecisionMessage(`Could not update ${request.firstName} ${request.lastName}'s request: ${decisionError.message}`);
+		} finally {
+			setIsSaving(false);
+			setPendingDecision(null);
+		}
 	}
 
 	return (
@@ -81,30 +75,31 @@ function AddRequestPage() {
 						<h2>Request queue</h2>
 						<span className="queue-count">{requests.length}</span>
 					</div>
-					{requests.length > 0 ? (
+					<LoadState isLoading={isLoading} error={error} what="account requests" />
+					{!isLoading && !error && (requests.length > 0 ? (
 						<div className="request-list">
 							{requests.map((request) => (
 								<button
-									className={`request-list-item${request.id === selectedRequestId ? " selected" : ""}`}
+									className={`request-list-item${request.id === selectedRequest?.id ? " selected" : ""}`}
 									key={request.id}
 									type="button"
 									onClick={() => {
 										setSelectedRequestId(request.id);
 										setDecisionMessage("");
 									}}
-									aria-pressed={request.id === selectedRequestId}
+									aria-pressed={request.id === selectedRequest?.id}
 								>
 									<span className={`request-avatar request-avatar--${request.accountType.toLowerCase().replace(/\s+/g, "-")}`}>{request.firstName[0]}{request.lastName[0]}</span>
 									<span className="request-list-copy">
 										<strong>{request.firstName} {request.lastName}</strong>
-										<span>@{request.username}</span>
+										<span>{request.email}</span>
 									</span>
 								</button>
 							))}
 						</div>
 					) : (
 						<p className="empty-queue">All account requests have been reviewed.</p>
-					)}
+					))}
 				</div>
 
 				<div className="request-details-panel" aria-live="polite">
@@ -113,11 +108,11 @@ function AddRequestPage() {
 							<p className="eyebrow">Selected request</p>
 							<h2>{selectedRequest.firstName} {selectedRequest.lastName}</h2>
 							<dl className="request-details">
-								<div><dt>Username</dt><dd>@{selectedRequest.username}</dd></div>
+								<div><dt>Username</dt><dd>Generated when the request is approved</dd></div>
 								<div><dt>Email address</dt><dd>{selectedRequest.email}</dd></div>
-								{selectedRequest.accountType.toLowerCase() === "caretaker" && <div><dt>Mailing address</dt><dd>{selectedRequest.mailingAddress}</dd></div>}
+								{selectedRequest.accountType.toLowerCase() === "caretaker" && <div><dt>Mailing address</dt><dd>{selectedRequest.mailingAddress || "Not provided"}</dd></div>}
 								<div><dt>Phone number</dt><dd>{selectedRequest.phone}</dd></div>
-                                <div><dt>Account Type</dt><dd>{selectedRequest.accountType}</dd></div>
+								<div><dt>Account Type</dt><dd>{selectedRequest.accountType}</dd></div>
 							</dl>
 							<div className="request-actions">
 								<button className="approve-button" type="button" onClick={() => handleDecision("approved")}>Approve request</button>
@@ -141,7 +136,24 @@ function AddRequestPage() {
 						<p>Are you sure you want to {pendingDecision.decision === "approved" ? "approve" : "deny"} {pendingDecision.request.firstName} {pendingDecision.request.lastName}'s account request?</p>
 						<div className="decision-dialog-actions">
 							<button className="cancel-button" type="button" onClick={() => setPendingDecision(null)}>Cancel</button>
-							<button className={pendingDecision.decision === "approved" ? "approve-button" : "deny-button"} type="button" onClick={confirmDecision}>{pendingDecision.decision === "approved" ? "Approve request" : "Deny request"}</button>
+							<button className={pendingDecision.decision === "approved" ? "approve-button" : "deny-button"} type="button" disabled={isSaving} onClick={confirmDecision}>{pendingDecision.decision === "approved" ? "Approve request" : "Deny request"}</button>
+						</div>
+					</section>
+				</div>
+			)}
+			{newLogin && (
+				<div className="decision-dialog-backdrop">
+					<section className="decision-dialog" role="dialog" aria-modal="true" aria-labelledby="new-login-title">
+						<button className="decision-dialog-close" type="button" aria-label="Close new account details" onClick={() => setNewLogin(null)}>X</button>
+						<p className="eyebrow">Account created</p>
+						<h2 id="new-login-title">Login details for {newLogin.name}</h2>
+						<p>Send these to {newLogin.email}. The password is only shown once; it is stored encrypted and can&apos;t be viewed again.</p>
+						<dl className="request-details">
+							<div><dt>Username</dt><dd>{newLogin.username}</dd></div>
+							<div><dt>Temporary password</dt><dd>{newLogin.password}</dd></div>
+						</dl>
+						<div className="decision-dialog-actions">
+							<button className="approve-button" type="button" onClick={() => setNewLogin(null)}>Done</button>
 						</div>
 					</section>
 				</div>

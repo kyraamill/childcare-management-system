@@ -105,6 +105,40 @@ public class DBInterfaceChildRequests {
         return list;
     }
 
+    /** Returns the waiting request for this child (of either type), or null. Nothing is removed. */
+    public ChildRequest retrieveChildRequest(String firstName, String lastName) {
+        String sql = "SELECT * FROM childrequests WHERE FirstName = ? AND LastName = ?";
+        try (Connection conn = Database.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, firstName);
+            ps.setString(2, lastName);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? map(rs) : null;
+            }
+        } catch (SQLException e) {
+            throw new DatabaseException("Could not retrieve child request for " + firstName + " " + lastName, e);
+        }
+    }
+
+    /** Removes the request for this child from its queue and from childrequests. */
+    public void deleteChildRequest(String firstName, String lastName) {
+        try (Connection conn = Database.getConnection()) {
+            conn.setAutoCommit(false);
+            try {
+                ChildRequest key = new ChildRequest(firstName, lastName, null, null, null, null, null, null);
+                delete(conn, "DELETE FROM addchildrequestsqueue WHERE FirstName = ? AND LastName = ?", key);
+                delete(conn, "DELETE FROM removechildrequestsqueue WHERE FirstName = ? AND LastName = ?", key);
+                delete(conn, "DELETE FROM childrequests WHERE FirstName = ? AND LastName = ?", key);
+                conn.commit();
+            } catch (SQLException e) {
+                conn.rollback();
+                throw e;
+            }
+        } catch (SQLException e) {
+            throw new DatabaseException("Could not delete child request for " + firstName + " " + lastName, e);
+        }
+    }
+
     // ---- helpers ----
 
     /** Requests in the given queue, oldest first. Parameter 1 is the request type. */

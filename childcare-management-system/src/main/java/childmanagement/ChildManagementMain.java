@@ -10,6 +10,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * The back end's entry point. The front end (UI or web layer) calls these methods;
@@ -33,21 +34,25 @@ public class ChildManagementMain {
     private final DBInterfaceChildToSecondaryCaretaker dbCaretakerAssignments;
     private final DBInterfaceMedications dbMedications;
 
-    /** The user who is currently logged in, or null. */
-    private LoginCredentials currentUser;
+    // Who is logged in is NOT stored here: one ChildManagementMain is shared by everyone using the
+    // server, so a single "current user" field would mix people up. ApiServer keeps one session per
+    // browser instead (see SessionManager and docs/SESSIONS.md) and passes the username in when needed.
+    //
+    // The collections below are shared by all requests, which the server handles on several threads
+    // at once, so they use thread-safe versions (ConcurrentHashMap / synchronizedList).
 
     /**
      * Requests the administrator/staff has taken off the queue and not yet approved or rejected,
      * keyed by "first last" (lower case).
      */
-    private final Map<String, ChildRequest> reviewingChildRequests = new HashMap<>();
-    private final Map<String, UserRequest> reviewingUserRequests = new HashMap<>();
+    private final Map<String, ChildRequest> reviewingChildRequests = new ConcurrentHashMap<>();
+    private final Map<String, UserRequest> reviewingUserRequests = new ConcurrentHashMap<>();
 
     /**
      * Approved "add" requests for primary caretakers and staff. Their records need a username,
      * so they are saved when createUserAccount supplies one (matched by email).
      */
-    private final List<UserRequest> approvedAwaitingAccount = new ArrayList<>();
+    private final List<UserRequest> approvedAwaitingAccount = Collections.synchronizedList(new ArrayList<>());
 
     public ChildManagementMain() {
         dbLogin = new DBInterfaceLoginCredentials();
@@ -68,31 +73,63 @@ public class ChildManagementMain {
     // ------------------------------------------------------------------
 
     /**
-     * Checks the username, password and user type (role) against the stored credentials.
-     * @return true if they match; the user is then recorded as logged in
+     * Checks a username and password against the stored credentials. This only checks them;
+     * remembering that the person is logged in is the session's job (ApiServer + SessionManager).
+     * @return the account if the password is right and the account isn't archived, otherwise null
      */
-    public boolean login(String username, String password, String userType) {
+    public LoginCredentials authenticate(String username, String password) {
         LoginCredentials credential = dbLogin.retrieveLoginCredential(username);
         if (credential == null
                 || credential.getRole() == null
-                || !credential.getRole().equalsIgnoreCase(userType)
-                || !PasswordHasher.verify(password, credential.getHashPassword())) {
-            return false;
+                || !PasswordHasher.verify(password, credential.getHashPassword())
+                || isArchivedAccount(credential)) {
+            return null;
         }
-        currentUser = credential;
-        return true;
+        return credential;
     }
 
-    public void logout() {
-        currentUser = null;
+    /** Like {@link #authenticate}, but also requires a particular role. */
+    public boolean login(String username, String password, String userType) {
+        LoginCredentials credential = authenticate(username, password);
+        return credential != null && credential.getRole().equalsIgnoreCase(userType);
+    }
+
+    /** Archived staff members and caretakers keep their login row but can no longer sign in. */
+    private boolean isArchivedAccount(LoginCredentials credential) {
+        if (ROLE_STAFF.equalsIgnoreCase(credential.getRole())) {
+            Staff staff = dbStaff.retrieveStaff(credential.getUsername());
+            return staff != null && staff.getArchivedStatus();
+        }
+        if (ROLE_PRIMARY_CARETAKER.equalsIgnoreCase(credential.getRole())) {
+            PrimaryCaretaker caretaker = dbPrimaryCaretakers.retrievePrimaryCaretakerByUsername(credential.getUsername());
+            return caretaker != null && caretaker.getArchivedStatus();
+        }
+        return false;
+    }
+
+    /**
+     * Changes a user's password (ApiServer passes the username from the caller's session).
+     * @throws IllegalArgumentException if the old password is wrong or the new one is too short
+     */
+    public void changePassword(String username, String oldPassword, String newPassword) {
+        LoginCredentials credential = dbLogin.retrieveLoginCredential(username);
+        if (credential == null || !PasswordHasher.verify(oldPassword, credential.getHashPassword())) {
+            throw new IllegalArgumentException("The old password is incorrect.");
+        }
+        if (newPassword == null || newPassword.length() < 6) {
+            throw new IllegalArgumentException("The new password must be at least 6 characters.");
+        }
+        credential.changePassword(PasswordHasher.hash(newPassword));
+        dbLogin.updateLoginCredential(credential);
     }
 
     /** @return a username for a user after an admin approves their request, 
      * username is sent to user through email
     */
     public String GenerateUsername(String firstName, String lastName){
-        String f2 = firstName.substring(0, 2);
-        String l2 = lastName.substring(0, 2);
+        // Math.min so one-letter names don't crash substring
+        String f2 = firstName.trim().substring(0, Math.min(2, firstName.trim().length()));
+        String l2 = lastName.trim().substring(0, Math.min(2, lastName.trim().length()));
         boolean exists = true;
         Random rand = new Random();
         String username = "";
@@ -150,11 +187,6 @@ public class ChildManagementMain {
 
     private static char randomChar(String from) {
         return from.charAt(SECURE_RANDOM.nextInt(from.length()));
-    }
-
-    /** @return the logged-in user's credentials, or null if no one is logged in */
-    public LoginCredentials getCurrentUser() {
-        return currentUser;
     }
 
     public LoginCredentials retrieveUserAccount(String username) {
@@ -296,20 +328,25 @@ public class ChildManagementMain {
     }
 
     /**
-     * Approves a user request previously taken with retrieveNextUserRequest.
-     * "remove" requests archive the matching record. "add" requests for secondary caretakers are
-     * saved immediately; for primary caretakers and staff the record is saved when
-     * createUserAccount is called with their new credentials.
+     * Approves the waiting user request for this person (taken with retrieveNextUserRequest, or
+     * still in the queue). "Removal" requests archive the matching record. "Add" requests for staff
+     * and primary caretakers create the login (with a generated username and password) and the
+     * record; secondary caretakers just get a record. The request is removed once it succeeds.
+     *
+     * @return for a new login, a map with "username" and the plain "password" (shown to the
+     *         administrator once; only its hash is stored); otherwise null
      */
-    public void approveUserRequest(String firstName, String lastName) {
+    public Map<String, String> approveUserRequest(String firstName, String lastName) {
         UserRequest request = reviewingUserRequests.remove(key(firstName, lastName));
-        if (request == null) throw notUnderReview("User request", firstName, lastName);
+        if (request == null) request = dbUserRequests.retrieveUserRequest(firstName, lastName);
+        if (request == null) throw notFound("User request", firstName, lastName);
 
         // AccountType is e.g. "Staff", "Caretaker" (= primary caretaker) or "Secondary Caretaker"
         String type = request.getAccountType() == null ? "" : request.getAccountType().toLowerCase();
         boolean isSecondary = type.contains("secondary");
         boolean isStaff = !isSecondary && type.contains("staff");
         boolean isPrimary = !isSecondary && !isStaff;
+        Map<String, String> newLogin = null;
 
         if (UserRequest.REMOVE.equals(request.getRequestType())) {
             if (isSecondary) {
@@ -317,13 +354,9 @@ public class ChildManagementMain {
             } else if (isPrimary) {
                 archivePrimaryCaretaker(firstName, lastName);
             } else {
-                for (Staff s : dbStaff.retrieveAllStaff()) {
-                    if (s.getFirstName().equalsIgnoreCase(firstName) && s.getLastName().equalsIgnoreCase(lastName)) {
-                        archiveStaff(s.getUsername());
-                        return;
-                    }
-                }
-                throw notFound("Staff member", firstName, lastName);
+                Staff staff = findStaffByName(firstName, lastName);
+                if (staff == null) throw notFound("Staff member", firstName, lastName);
+                archiveStaff(staff.getUsername());
             }
         } else if (isSecondary) {
             dbSecondaryCaretakers.storeSecondaryCaretaker(new SecondaryCaretaker(
@@ -331,14 +364,86 @@ public class ChildManagementMain {
                     request.getAddressLine1(), request.getAddressLine2(), request.getCity(),
                     request.getState(), request.getZipCode()));
         } else {
-            approvedAwaitingAccount.add(request);
+            newLogin = createAccountFor(request, isStaff ? ROLE_STAFF : ROLE_PRIMARY_CARETAKER);
         }
+        dbUserRequests.deleteUserRequest(request.getFirstName(), request.getLastName());
+        return newLogin;
     }
 
-    /** Rejects a user request previously taken with retrieveNextUserRequest. */
+    /** Creates the login and the staff / primary caretaker record for an approved "Add" request. */
+    private Map<String, String> createAccountFor(UserRequest request, String role) {
+        String username = GenerateUsername(request.getFirstName(), request.getLastName());
+        String password = GeneratePassword();
+        dbLogin.storeLoginCredential(new LoginCredentials(username, request.getEmail(),
+                PasswordHasher.hash(password), role));
+        try {
+            if (ROLE_STAFF.equals(role)) {
+                dbStaff.storeStaff(new Staff(request.getFirstName(), request.getLastName(), request.getEmail(),
+                        request.getPhone(), username));
+            } else {
+                dbPrimaryCaretakers.storePrimaryCaretaker(new PrimaryCaretaker(
+                        request.getFirstName(), request.getLastName(), request.getEmail(), request.getPhone(),
+                        request.getAddressLine1(), request.getAddressLine2(), request.getCity(),
+                        request.getState(), request.getZipCode(), username));
+            }
+        } catch (DatabaseException e) {
+            dbLogin.deleteLoginCredential(username); // don't leave a login without a record
+            throw e;
+        }
+        Map<String, String> login = new HashMap<>();
+        login.put("username", username);
+        login.put("password", password);
+        return login;
+    }
+
+    /** Rejects (deletes) the waiting user request for this person. */
     public void rejectUserRequest(String firstName, String lastName) {
-        if (reviewingUserRequests.remove(key(firstName, lastName)) == null) {
-            throw notUnderReview("User request", firstName, lastName);
+        reviewingUserRequests.remove(key(firstName, lastName));
+        if (dbUserRequests.retrieveUserRequest(firstName, lastName) == null) {
+            throw notFound("User request", firstName, lastName);
+        }
+        dbUserRequests.deleteUserRequest(firstName, lastName);
+    }
+
+    public Staff findStaffByName(String firstName, String lastName) {
+        for (Staff s : dbStaff.retrieveAllStaff()) {
+            if (s.getFirstName().equalsIgnoreCase(firstName) && s.getLastName().equalsIgnoreCase(lastName)) return s;
+        }
+        return null;
+    }
+
+    public PrimaryCaretaker retrievePrimaryCaretakerByUsername(String username) {
+        return dbPrimaryCaretakers.retrievePrimaryCaretakerByUsername(username);
+    }
+
+    /** Updates a staff member's email and phone (and the email on their login). */
+    public void updateStaffContact(String username, String email, String phone) {
+        Staff staff = dbStaff.retrieveStaff(username);
+        if (staff == null) throw new IllegalArgumentException("Staff member not found: " + username);
+        staff.modifyEmail(email);
+        staff.modifyPhone(phone);
+        dbStaff.updateStaff(staff);
+        updateLoginEmail(username, email);
+    }
+
+    /** Updates a primary caretaker's contact details (and the email on their login). */
+    public void updatePrimaryCaretakerContact(String firstName, String lastName, String email, String phone,
+                                              String addressLine1, String addressLine2, String city,
+                                              String state, String zipcode) {
+        PrimaryCaretaker caretaker = dbPrimaryCaretakers.retrievePrimaryCaretaker(firstName, lastName);
+        if (caretaker == null) throw notFound("Primary caretaker", firstName, lastName);
+        caretaker.modifyEmail(email);
+        caretaker.modifyPhone(phone);
+        caretaker.modifyAddress(addressLine1, addressLine2, city, state, zipcode);
+        dbPrimaryCaretakers.updatePrimaryCaretaker(caretaker);
+        updateLoginEmail(caretaker.getUsername(), email);
+    }
+
+    private void updateLoginEmail(String username, String email) {
+        LoginCredentials login = dbLogin.retrieveLoginCredential(username);
+        if (login != null && email != null && !email.equals(login.getEmail())) {
+            login.setEmail(email);
+            dbLogin.updateLoginCredential(login);
         }
     }
 
@@ -415,30 +520,67 @@ public class ChildManagementMain {
      */
     public void approveChildRequest(String firstName, String lastName) {
         ChildRequest request = reviewingChildRequests.remove(key(firstName, lastName));
-        if (request == null) throw notUnderReview("Child request", firstName, lastName);
+        if (request == null) request = dbChildRequests.retrieveChildRequest(firstName, lastName);
+        if (request == null) throw notFound("Child request", firstName, lastName);
 
         if (ChildRequest.REMOVE.equals(request.getRequestType())) {
-            dbChildren.archiveChild(firstName, lastName);
-            return;
+            dbChildren.archiveChild(request.getFirstName(), request.getLastName());
+        } else {
+            dbChildren.storeChild(new Child(request.getFirstName(), request.getLastName(),
+                    request.getPrimaryCaretakerFirstName(), request.getPrimaryCaretakerLastName(),
+                    request.getDateOfBirth(), medicationsFromRequest(request), request.getGroup()));
         }
-        // medications.Name is varchar(50), so the free-text info goes in Directions/Notes.
+        dbChildRequests.deleteChildRequest(request.getFirstName(), request.getLastName());
+    }
+
+    /**
+     * MedicationInfo holds the medications the caretaker entered, as a JSON array of
+     * {name, dosage, directions, notes} (written by the front end). Older rows may hold plain
+     * text instead, which becomes a single medication.
+     */
+    @SuppressWarnings("unchecked")
+    private static List<Medication> medicationsFromRequest(ChildRequest request) {
         List<Medication> medications = new ArrayList<>();
         String info = request.getMedicationInfo();
-        if (info != null && !info.trim().isEmpty()) {
+        if (info == null || info.trim().isEmpty()) return medications;
+
+        Object parsed = null;
+        if (info.trim().startsWith("[")) {
+            try {
+                parsed = Json.parse(info);
+            } catch (IllegalArgumentException e) {
+                parsed = null; // not valid JSON; treat as text below
+            }
+        }
+        if (parsed instanceof List<?> list) {
+            for (Object item : list) {
+                if (!(item instanceof Map<?, ?>)) continue;
+                Map<String, Object> m = (Map<String, Object>) item;
+                String name = text(m.get("name"));
+                if (name.isEmpty()) continue;
+                medications.add(new Medication(request.getFirstName(), request.getLastName(),
+                        name.length() <= 50 ? name : name.substring(0, 50), // medications.Name is varchar(50)
+                        text(m.get("directions")), text(m.get("dosage")), text(m.get("notes"))));
+            }
+        } else {
             String name = info.trim().length() <= 50 ? info.trim() : info.trim().substring(0, 50);
             medications.add(new Medication(request.getFirstName(), request.getLastName(), name,
                     info.trim(), "", "From admission request"));
         }
-        dbChildren.storeChild(new Child(request.getFirstName(), request.getLastName(),
-                request.getPrimaryCaretakerFirstName(), request.getPrimaryCaretakerLastName(),
-                request.getDateOfBirth(), medications, request.getGroup()));
+        return medications;
     }
 
-    /** Rejects a child request previously taken with retrieveNextChildRequest. */
+    private static String text(Object value) {
+        return value == null ? "" : String.valueOf(value).trim();
+    }
+
+    /** Rejects (deletes) the waiting child request for this child. */
     public void rejectChildRequest(String firstName, String lastName) {
-        if (reviewingChildRequests.remove(key(firstName, lastName)) == null) {
-            throw notUnderReview("Child request", firstName, lastName);
+        reviewingChildRequests.remove(key(firstName, lastName));
+        if (dbChildRequests.retrieveChildRequest(firstName, lastName) == null) {
+            throw notFound("Child request", firstName, lastName);
         }
+        dbChildRequests.deleteChildRequest(firstName, lastName);
     }
 
     /** Requests waiting to add a child, oldest first. The queue is not changed. */
@@ -469,9 +611,36 @@ public class ChildManagementMain {
         dbAttendance.updateAttendanceRecord(record);
     }
 
+    public Payment retrievePayment(int paymentID) {
+        return dbPayments.retrievePayment(paymentID);
+    }
+
     /** Stores a new payment record; its paymentID is filled in. */
     public void createPayment(Payment payment) {
         dbPayments.storePayment(payment);
+    }
+
+    /**
+     * Applies a caretaker's payment to one payment record (bill), chosen by its paymentID.
+     * The record becomes "Paid" if this pays it off, otherwise "Partial"; PaidAt is set to now.
+     * @return the updated payment record
+     * @throws IllegalArgumentException if the record doesn't exist, or the amount is not positive
+     *         or is more than what is still owed on that record
+     */
+    public Payment makePayment(int paymentID, double amount) {
+        Payment payment = dbPayments.retrievePayment(paymentID);
+        if (payment == null) throw new IllegalArgumentException("Payment record not found: " + paymentID);
+        long owedCents = Math.round((payment.getAmountDue() - payment.getAmountPaid()) * 100);
+        if (owedCents <= 0) throw new IllegalArgumentException("This bill is already paid.");
+        if (Math.round(amount * 100) > owedCents) {
+            throw new IllegalArgumentException(String.format("Payment is more than the $%.2f still owed on this bill.",
+                    owedCents / 100.0));
+        }
+        payment.updateAmountPaid(amount); // also rejects amounts <= 0
+        payment.updateStatus(Math.round(amount * 100) == owedCents ? "Paid" : "Partial");
+        payment.updatePaidAt(LocalDateTime.now());
+        dbPayments.updatePayment(payment);
+        return payment;
     }
 
     // ------------------------------------------------------------------
@@ -488,6 +657,17 @@ public class ChildManagementMain {
         }
         dbCaretakerAssignments.storeCaretakerAssignment(new ChildToSecondaryCaretaker(
                 childFirstName, childLastName, caretakerFirstName, caretakerLastName));
+    }
+
+    /**
+     * Authorizes a secondary caretaker for a child, creating their secondary caretaker record first
+     * if they don't have one yet.
+     */
+    public void addSecondaryCaretakerToChild(String childFirstName, String childLastName, SecondaryCaretaker caretaker) {
+        if (dbSecondaryCaretakers.retrieveSecondaryCaretaker(caretaker.getFirstName(), caretaker.getLastName()) == null) {
+            dbSecondaryCaretakers.storeSecondaryCaretaker(caretaker);
+        }
+        assignSecondaryCaretaker(childFirstName, childLastName, caretaker.getFirstName(), caretaker.getLastName());
     }
 
     public void removeSecondaryCaretaker(String childFirstName, String childLastName,
@@ -510,11 +690,6 @@ public class ChildManagementMain {
 
     private static IllegalArgumentException notFound(String what, String firstName, String lastName) {
         return new IllegalArgumentException(what + " not found: " + firstName + " " + lastName);
-    }
-
-    private static IllegalStateException notUnderReview(String what, String firstName, String lastName) {
-        return new IllegalStateException(what + " for " + firstName + " " + lastName
-                + " has not been retrieved for review (use the retrieveNext... method first)");
     }
 
     /**

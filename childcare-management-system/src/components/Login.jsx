@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { CreateAccountMenu } from "./CreateAccountMenu";
 import { api } from "../api";
+import { logout, saveSession } from "../api/session";
 
 //which page each backend role goes to after logging in
 function destinationForRole(role) {
@@ -11,32 +12,33 @@ function destinationForRole(role) {
     return "/caretaker";
 }
 
-//TEMPORARY: hard-coded demo accounts, used only when the Java API server can't be reached
-//(or its database isn't set up yet). Remove once the backend is running for everyone.
-function demoLogin(username, password) {
-    if (username === "Admin12" && password === "Admin1234") return { role: "Admin", displayName: "Firstname Lastname" };
-    if ((username === "Staff12" || username === "JohnD03") && password === "Staff1234") {
-        return { role: "Staff", displayName: username === "JohnD03" ? "John Doe" : "Firstname Lastname" };
-    }
-    if (username === "JaneD03" && password === "Care1234") return { role: "Caretaker", displayName: "Jane Doe" };
-    return null;
+//shows the first 3 characters of the email, e.g. "Jan****@gmail.com"
+function maskEmail(email) {
+    if (!email || !email.includes("@")) return "your email address";
+    const [name, domain] = email.split("@");
+    return `${name.slice(0, 3)}****@${domain}`;
 }
 
 export const Login = () => {
 
     //declares variables for form to recognize and use input
     const navigate = useNavigate();
+    //api/client.js sends people here with ?expired=1 when the server says they aren't logged in
+    const [searchParams] = useSearchParams();
+    const sessionExpired = searchParams.get("expired") === "1";
     const [username, setUsername] = useState("");
     const [password, setPassword] = useState("");
     const [errors, setErrors] = useState({});
     const [verificationCode, setVerificationCode] = useState("");
     const [enteredCode, setEnteredCode] = useState("");
     const [verificationDestination, setVerificationDestination] = useState("");
-    const [verificationDisplayName, setVerificationDisplayName] = useState("");
+    const [verifiedUser, setVerifiedUser] = useState(null);
 
     //defines what will happen when the submit button (log in) is clicked
     //if username or password is too short, error occurs and user is notified
-    //if no errors are noticed, the username and password are checked by the backend (POST /api/login)
+    //if no errors are noticed, the username and password are checked by the backend (POST /api/login).
+    //If they're right, the server starts a session and the browser stores its SESSION cookie
+    //(see docs/SESSIONS.md); after that every request is made as this user.
     async function handleSubmit(event) {
         event.preventDefault();
 
@@ -48,12 +50,7 @@ export const Login = () => {
                 return;
             }
 
-            if (verificationDestination === "/staff") {
-                sessionStorage.setItem("staffDisplayName", verificationDisplayName);
-            }
-            if (verificationDestination === "/caretaker") {
-                sessionStorage.setItem("caretakerDisplayName", verificationDisplayName);
-            }
+            saveSession(verifiedUser);
             navigate(verificationDestination);
             return;
         }
@@ -80,32 +77,32 @@ export const Login = () => {
         try {
             user = await api.auth.login(normalizedUsername, password);
         } catch (error) {
-            //401 means the backend checked the credentials and they were wrong
-            user = error.status === 401 ? null : demoLogin(normalizedUsername, password);
-            if (!user) {
-                setErrors({ credentials: error.status === 401 ? error.message : "Use valid administrator or staff credentials to continue." });
-                return;
-            }
+            //401 = wrong username or password; anything else = the backend couldn't be reached or failed
+            setErrors({ credentials: error.message });
+            return;
         }
 
         const nextVerificationCode = String(Math.floor(100000 + Math.random() * 900000));
         setVerificationCode(nextVerificationCode);
         setEnteredCode("");
         setVerificationDestination(destinationForRole(user.role));
-        setVerificationDisplayName(user.displayName);
+        setVerifiedUser(user);
     }
 
+    //closing the verification step cancels the login, so end the session the password check started
     function handleVerificationClose() {
+        logout();
         setVerificationCode("");
         setEnteredCode("");
         setVerificationDestination("");
-        setVerificationDisplayName("");
+        setVerifiedUser(null);
         setErrors({});
     }
 
     return (
         <>
             <form className="login-form" onSubmit={handleSubmit}>
+                    {sessionExpired && !verificationCode && <p className="field-error" role="status">Your session has ended. Please log in again.</p>}
                     <label htmlFor="username">Username</label>
                     <input
                         id="username"
@@ -141,7 +138,7 @@ export const Login = () => {
                             <section className="two-factor-panel" role="dialog" aria-modal="true" aria-labelledby="two-factor-title" aria-live="polite">
                                 <button className="two-factor-close" type="button" aria-label="Close verification dialog" onClick={handleVerificationClose}>X</button>
                                 <p id="two-factor-title" className="two-factor-heading">Two-factor verification</p>
-                                <p>An email with a verification code was sent to exa****@gmail.com.</p>
+                                <p>An email with a verification code was sent to {maskEmail(verifiedUser?.email)}.</p>
                                 <strong className="two-factor-code">{verificationCode}</strong>
                                 <label htmlFor="verification-code">Verification code</label>
                                 <input

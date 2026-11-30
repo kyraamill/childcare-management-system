@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import searchIcon from "../assets/Magnifying_glass_icon.svg.webp";
 import { ChangePasswordDialog } from "./CreateAccountMenu";
+import { logout } from "../api/session";
 
 function StaffNavigationBar() {
 	const navigate = useNavigate();
@@ -9,8 +10,8 @@ function StaffNavigationBar() {
 	const [showChangePasswordDialog, setShowChangePasswordDialog] = useState(false);
 	const [staffDisplayName] = useState(() => sessionStorage.getItem("staffDisplayName"));
 
-	function handleLogout() {
-		sessionStorage.removeItem("staffDisplayName");
+	async function handleLogout() {
+		await logout();
 		navigate("/");
 	}
 

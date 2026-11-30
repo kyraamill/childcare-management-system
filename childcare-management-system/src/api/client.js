@@ -32,6 +32,10 @@ export async function request(path, { method = "GET", body, query } = {}) {
 			method,
 			headers: body ? { "Content-Type": "application/json" } : undefined,
 			body: body ? JSON.stringify(body) : undefined,
+			// Send the SESSION cookie with the request. The pages and /api are on the same site
+			// (Vite forwards /api to the Java server), so "same-origin" is enough. This is fetch's
+			// default; it's written out here because the session depends on it. See docs/SESSIONS.md.
+			credentials: "same-origin",
 		});
 	} catch {
 		throw new ApiError("Could not reach the server. Is the Java API server running?", 0);
@@ -46,6 +50,14 @@ export async function request(path, { method = "GET", body, query } = {}) {
 			// Usually means the Java server isn't running and Vite's proxy returned an HTML error page.
 			throw new ApiError("The server sent an unexpected response. Is the Java API server running?", response.status);
 		}
+	}
+
+	// 401 = the server has no session for this browser (never logged in, logged out, the session
+	// expired, or the server restarted). Send the user back to the login page, except for the
+	// login request itself, where 401 just means "wrong password".
+	if (response.status === 401 && path !== "/api/login") {
+		sessionStorage.removeItem("currentUser");
+		if (window.location.pathname !== "/") window.location.assign("/?expired=1");
 	}
 
 	if (!response.ok) {

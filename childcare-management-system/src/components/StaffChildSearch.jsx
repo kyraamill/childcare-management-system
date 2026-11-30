@@ -2,57 +2,18 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import StaffNavigationBar from "./StaffNavigationBar";
 import MedicationList from "./MedicationList";
+import LoadState from "./LoadState";
 import { formatChildGroup } from "../data/child-groups";
-
-const childRecords = [
-	{
-		id: "child-001",
-		firstName: "Avery",
-		lastName: "Johnson",
-		dateOfBirth: "2019-03-14",
-		medications: [],
-		group: "Bluebirds",
-		primaryCaretakerFirstName: "Maria",
-		primaryCaretakerLastName: "Johnson",
-		otherCaretakers: ["David Johnson", "Rachel Lee"],
-		status: "Present",
-	},
-	{
-		id: "child-002",
-		firstName: "Jordan",
-		lastName: "Williams",
-		dateOfBirth: "2018-08-02",
-		medications: [{
-			id: "albuterol",
-			name: "Albuterol inhaler",
-			dosage: "As prescribed",
-			directions: "Use as needed",
-			notes: "",
-		}],
-		group: "Bluebirds",
-		primaryCaretakerFirstName: "Tanya",
-		primaryCaretakerLastName: "Williams",
-		otherCaretakers: ["Marcus Williams"],
-		status: "Checked out",
-	},
-	{
-		id: "child-003",
-		firstName: "Sofia",
-		lastName: "Martinez",
-		dateOfBirth: "2021-11-25",
-		medications: [],
-		group: "Sunflowers",
-		primaryCaretakerFirstName: "Luis",
-		primaryCaretakerLastName: "Martinez",
-		otherCaretakers: ["Ana Martinez", "Carmen Ruiz"],
-		status: "Not checked in",
-	},
-];
+import { loadAllChildren } from "../api/records";
+import { useApiData } from "../api/useApiData";
 
 function StaffChildSearch() {
 	const navigate = useNavigate();
 	const [searchTerm, setSearchTerm] = useState("");
 	const [selectedChild, setSelectedChild] = useState(null);
+	//every child in the database (archived ones show status "Archived"), with today's attendance status
+	const { data, isLoading, error } = useApiData(() => loadAllChildren({ includeArchived: true }), []);
+	const childRecords = data?.children ?? [];
 
 	const matchingChildren = childRecords.filter((child) => {
 		const searchableText = `${child.firstName} ${child.lastName} ${child.dateOfBirth} ${child.group}`.toLowerCase();
@@ -95,7 +56,7 @@ function StaffChildSearch() {
 								type="search"
 								value={searchTerm}
 								onChange={handleSearchChange}
-								placeholder="e.g. Avery or Sunflowers"
+								placeholder="e.g. Emma or Sunflowers"
 							/>
 							<button className="login-button user-search-button" type="submit">Search</button>
 						</div>
@@ -106,7 +67,8 @@ function StaffChildSearch() {
 					</p>
 
 					<div className="user-list" role="listbox" aria-label="Matching children">
-						{matchingChildren.length > 0 ? matchingChildren.map((child) => (
+						<LoadState isLoading={isLoading} error={error} what="children" />
+						{!isLoading && !error && (matchingChildren.length > 0 ? matchingChildren.map((child) => (
 							<button
 								className={`user-list-item ${selectedChild?.id === child.id ? "selected" : ""}`}
 								key={child.id}
@@ -120,7 +82,7 @@ function StaffChildSearch() {
 									<strong>{child.firstName} {child.lastName}</strong>
 								</span>
 							</button>
-						)) : <p className="empty-queue">No children match your search.</p>}
+						)) : <p className="empty-queue">No children match your search.</p>)}
 					</div>
 				</div>
 

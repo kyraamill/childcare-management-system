@@ -8,18 +8,21 @@ public class Payment {
     private String childLastName;
     private double amountDue;
     private double amountPaid;
-    /** e.g. "unpaid", "partial", "paid", "overdue" */
+    /** e.g. "Pending", "Partial", "Paid". Overdue is not a status: it is worked out from dueDate. */
     private String status;
     private LocalDateTime recordedAt;
     private LocalDateTime paidAt;
+    /** When the bill must be paid by; null if it has no due date. */
+    private LocalDateTime dueDate;
 
     /** For a new payment record. paymentID is assigned by the database when the payment is stored. */
     public Payment(String childFirstName, String childLastName, double amountDue) {
-        this(0, childFirstName, childLastName, amountDue, 0.0, "Pending", LocalDateTime.now(), null);
+        this(0, childFirstName, childLastName, amountDue, 0.0, "Pending", LocalDateTime.now(), null, null);
     }
 
     public Payment(int paymentID, String childFirstName, String childLastName, double amountDue,
-                   double amountPaid, String status, LocalDateTime recordedAt, LocalDateTime paidAt) {
+                   double amountPaid, String status, LocalDateTime recordedAt, LocalDateTime paidAt,
+                   LocalDateTime dueDate) {
         this.paymentID = paymentID;
         this.childFirstName = childFirstName;
         this.childLastName = childLastName;
@@ -28,6 +31,7 @@ public class Payment {
         this.status = status;
         this.recordedAt = recordedAt;
         this.paidAt = paidAt;
+        this.dueDate = dueDate;
     }
 
     public int getPaymentID() { return paymentID; }
@@ -38,9 +42,17 @@ public class Payment {
     public String getStatus() { return status; }
     public LocalDateTime getRecordedAt() { return recordedAt; }
     public LocalDateTime getPaidAt() { return paidAt; }
+    public LocalDateTime getDueDate() { return dueDate; }
+
+    /** True when money is still owed and the due date has passed. */
+    public boolean isOverdue() {
+        long owedCents = Math.round((amountDue - amountPaid) * 100);
+        return owedCents > 0 && dueDate != null && dueDate.isBefore(LocalDateTime.now());
+    }
 
     void setPaymentID(int paymentID) { this.paymentID = paymentID; }
     public void setAmountDue(double amountDue) { this.amountDue = amountDue; }
+    public void setDueDate(LocalDateTime dueDate) { this.dueDate = dueDate; }
 
     /**
      * Invoked when a user makes a payment on a payment record. Adds to amountPaid

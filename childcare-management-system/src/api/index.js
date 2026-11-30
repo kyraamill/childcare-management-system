@@ -31,6 +31,8 @@ export const api = {
 		 */
 		create: (account) => post("/api/accounts", account),
 		remove: (username) => post("/api/accounts/remove", { username }),
+		/** Changes the logged-in user's password. */
+		changePassword: (oldPassword, newPassword) => post("/api/accounts/change-password", { oldPassword, newPassword }),
 	},
 
 	children: {
@@ -43,11 +45,15 @@ export const api = {
 	staff: {
 		getAll: () => request("/api/staff"),
 		archive: (username) => post("/api/staff/archive", { username }),
+		/** @param {{username, email, phone}} contact */
+		update: (contact) => post("/api/staff/update", contact),
 	},
 
 	primaryCaretakers: {
 		getAll: () => request("/api/primary-caretakers"),
 		archive: (firstName, lastName) => post("/api/primary-caretakers/archive", { firstName, lastName }),
+		/** @param {{firstName, lastName, email, phone, addressLine1, addressLine2?, city, state, zipcode}} contact */
+		update: (contact) => post("/api/primary-caretakers/update", contact),
 	},
 
 	secondaryCaretakers: {
@@ -57,6 +63,11 @@ export const api = {
 		getForChild: (childFirstName, childLastName) =>
 			request("/api/assignments", { query: { childFirstName, childLastName } }),
 		assign: (assignment) => post("/api/assignments", assignment),
+		/**
+		 * Creates the secondary caretaker if needed, then authorizes them for the child.
+		 * @param {{childFirstName, childLastName, firstName, lastName, email, phone, addressLine1, addressLine2?, city, state, zipcode}} caretaker
+		 */
+		addToChild: (caretaker) => post("/api/assignments/add-caretaker", caretaker),
 		unassign: (assignment) => post("/api/assignments/remove", assignment),
 	},
 
@@ -97,6 +108,7 @@ export const api = {
 		 */
 		submit: (userRequest) => post("/api/user-requests", userRequest),
 		takeNext: (type) => post("/api/user-requests/next", { type }),
+		/** @returns {Promise<{username, password} | {ok: true}>} username/password when a new login was created */
 		approve: (firstName, lastName) => post("/api/user-requests/approve", { firstName, lastName }),
 		reject: (firstName, lastName) => post("/api/user-requests/reject", { firstName, lastName }),
 	},
@@ -120,9 +132,13 @@ export const api = {
 		getByChild: (childFirstName, childLastName) =>
 			request("/api/payments", { query: { childFirstName, childLastName } }),
 		getOutstanding: () => request("/api/payments/outstanding"),
-		/** @returns the saved payment, including its paymentID */
-		create: (childFirstName, childLastName, amountDue) =>
-			post("/api/payments", { childFirstName, childLastName, amountDue }),
+		/**
+		 * @param {{childFirstName, childLastName, amountDue, amountPaid?, status?, recordedAt?, dueDate?}} payment
+		 * @returns the saved payment, including its paymentID
+		 */
+		create: (payment) => post("/api/payments", payment),
+		/** A caretaker's payment toward one bill (payment record). Returns the updated record. */
+		pay: (paymentID, amount) => post("/api/payments/pay", { paymentID, amount }),
 		/** Saves a whole payment object (as returned by getAll/getByChild) after you change it. */
 		update: (payment) => request("/api/payments", { method: "PUT", body: payment }),
 	},

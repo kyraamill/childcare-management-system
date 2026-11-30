@@ -14,6 +14,8 @@ import java.time.format.DateTimeParseException;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.Executors;
 
 /**
  * HTTP + JSON layer between the React front end and ChildManagementMain.
@@ -21,18 +23,50 @@ import java.util.Map;
  * Every route lives under /api. The front end calls these through src/api/ (fetch), and
  * Vite's dev server forwards /api/* to this server (see vite.config.js).
  *
- * Run:  java -cp "out;lib/mysql-connector-j.jar" childmanagement.ApiServer
+ * Logins and permissions (explained in detail in docs/SESSIONS.md):
+ *  - POST /api/login checks the password, starts a session (SessionManager) and sends the
+ *    session ID back in a cookie. The browser then sends that cookie with every request.
+ *  - Every route is registered with the roles allowed to call it (see the Access constants).
+ *    Before a route runs, handle() looks up the caller's session from the cookie and refuses the
+ *    request with 401 (not logged in) or 403 (logged in, but not allowed).
+ *  - Caretakers may only see and change records for children they are the primary caretaker of
+ *    (requireChildAccess).
+ *
+ * Run:  java -cp "out;lib/*" childmanagement.ApiServer
  * Port: -Dapi.port=8080 (default 8080). Database settings: see Database.java.
  */
 public class ApiServer {
+
+    // ------------------------------------------------------------------ who may call a route
+
+    /** No login needed (logging in, requesting an account). */
+    private static final Set<String> PUBLIC = Set.of();
+    /** Anyone who is logged in, whatever their role. */
+    private static final Set<String> LOGGED_IN = Set.of("*");
+    private static final Set<String> ADMIN = Set.of(ChildManagementMain.ROLE_ADMIN);
+    private static final Set<String> STAFF = Set.of(ChildManagementMain.ROLE_STAFF);
+    /** Staff, or a caretaker for their own children (checked again inside the route). */
+    private static final Set<String> STAFF_OR_CARETAKER =
+            Set.of(ChildManagementMain.ROLE_STAFF, ChildManagementMain.ROLE_PRIMARY_CARETAKER);
+    private static final Set<String> CARETAKER = Set.of(ChildManagementMain.ROLE_PRIMARY_CARETAKER);
+
+    /** Name of the cookie that holds the session ID. */
+    static final String SESSION_COOKIE = "SESSION";
 
     @FunctionalInterface
     private interface Route {
         Object handle(Request req) throws Exception;
     }
 
-    /** Parsed request: query-string values and JSON body values. */
-    private record Request(Map<String, String> query, Map<String, Object> body) {
+    /** A route plus the roles allowed to call it. */
+    private record Endpoint(Set<String> allowedRoles, Route route) { }
+
+    /**
+     * Parsed request: query-string values, JSON body values, and the caller's session
+     * (null for a public route when nobody is logged in).
+     */
+    private record Request(Map<String, String> query, Map<String, Object> body,
+                           SessionManager.Session session, HttpExchange exchange) {
         String query(String name) {
             String v = query.get(name);
             if (v == null || v.isBlank()) throw new IllegalArgumentException("Missing query parameter: " + name);
@@ -70,38 +104,49 @@ public class ApiServer {
             String v = optionalStr(name);
             return (v == null || v.isBlank()) ? null : LocalDateTime.parse(v);
         }
+
+        boolean isCaretaker() {
+            return session != null && session.hasRole(ChildManagementMain.ROLE_PRIMARY_CARETAKER);
+        }
     }
 
     private final ChildManagementMain app = new ChildManagementMain();
-    private final Map<String, Route> routes = new HashMap<>();
+    private final SessionManager sessions = new SessionManager();
+    private final Map<String, Endpoint> routes = new HashMap<>();
 
     public ApiServer() {
         registerRoutes();
     }
 
-    private void get(String path, Route r) { routes.put("GET " + path, r); }
-    private void post(String path, Route r) { routes.put("POST " + path, r); }
-    private void put(String path, Route r) { routes.put("PUT " + path, r); }
+    private void get(String path, Set<String> roles, Route r) { routes.put("GET " + path, new Endpoint(roles, r)); }
+    private void post(String path, Set<String> roles, Route r) { routes.put("POST " + path, new Endpoint(roles, r)); }
+    private void put(String path, Set<String> roles, Route r) { routes.put("PUT " + path, new Endpoint(roles, r)); }
 
     private void registerRoutes() {
-        // ---------------- login ----------------
-        post("/api/login", req -> {
-            String username = req.str("username");
-            String password = req.str("password");
-            LoginCredentials account = app.retrieveUserAccount(username);
-            // The login form doesn't ask for a role, so use the role stored on the account.
-            if (account == null || !app.login(username, password, account.getRole())) {
-                throw new UnauthorizedException("Incorrect username or password.");
-            }
-            return userInfo(app.getCurrentUser());
+        // ---------------- login / logout ----------------
+        post("/api/login", PUBLIC, req -> {
+            LoginCredentials account = app.authenticate(req.str("username"), req.str("password"));
+            if (account == null) throw new UnauthorizedException("Incorrect username or password.");
+
+            // If this browser was already logged in (maybe as someone else), end that session first.
+            sessions.remove(sessionIdFrom(req.exchange()));
+            String[] name = personName(account);
+            SessionManager.Session session = sessions.create(account, name[0], name[1]);
+            setSessionCookie(req.exchange(), session.id);
+            return userInfo(session);
         });
-        post("/api/logout", req -> { app.logout(); return ok(); });
-        get("/api/me", req -> app.getCurrentUser() == null ? null : userInfo(app.getCurrentUser()));
+        post("/api/logout", PUBLIC, req -> {
+            sessions.remove(sessionIdFrom(req.exchange()));
+            clearSessionCookie(req.exchange());
+            return ok();
+        });
+        // Who am I? null if this browser isn't logged in (or the session expired).
+        get("/api/me", PUBLIC, req -> req.session() == null ? null : userInfo(req.session()));
 
         // ---------------- accounts ----------------
         // Creates login credentials with a generated username and password. The plain password is
         // returned once so the administrator can give it to the user; only its hash is stored.
-        post("/api/accounts", req -> {
+        post("/api/accounts", ADMIN, req -> {
             String username = app.GenerateUsername(req.str("firstName"), req.str("lastName"));
             String password = ChildManagementMain.GeneratePassword();
             app.createUserAccount(new LoginCredentials(username, req.str("email"),
@@ -111,89 +156,132 @@ public class ApiServer {
             result.put("password", password);
             return result;
         });
-        post("/api/accounts/remove", req -> { app.removeUserAccount(req.str("username")); return ok(); });
+        post("/api/accounts/remove", ADMIN, req -> {
+            app.removeUserAccount(req.str("username"));
+            sessions.removeAllFor(req.str("username"));
+            return ok();
+        });
+        // Changes the caller's own password (the username comes from their session, not the request).
+        post("/api/accounts/change-password", LOGGED_IN, req -> {
+            app.changePassword(req.session().username, req.str("oldPassword"), req.str("newPassword"));
+            return ok();
+        });
 
         // ---------------- children ----------------
-        get("/api/children", req -> {
+        // Caretakers always get their own children, whatever names they send.
+        get("/api/children", STAFF_OR_CARETAKER, req -> {
+            if (req.isCaretaker()) {
+                return app.retrieveChildrenByPrimaryCaretaker(req.session().firstName, req.session().lastName);
+            }
             String first = req.optionalQuery("caretakerFirstName");
             String last = req.optionalQuery("caretakerLastName");
             return (first != null && last != null)
                     ? app.retrieveChildrenByPrimaryCaretaker(first, last)
                     : app.retrieveAllChildren();
         });
-        get("/api/children/one", req -> {
-            Child child = app.retrieveChild(req.query("firstName"), req.query("lastName"));
-            if (child == null) throw new IllegalArgumentException("Child not found");
-            return child;
-        });
+        get("/api/children/one", STAFF_OR_CARETAKER, req -> requireChildAccess(req, req.query("firstName"), req.query("lastName")));
 
-        // ---------------- people ----------------
-        get("/api/staff", req -> app.retrieveAllStaff());
-        post("/api/staff/archive", req -> { app.archiveStaff(req.str("username")); return ok(); });
-        get("/api/primary-caretakers", req -> app.retrieveAllPrimaryCaretakers());
-        post("/api/primary-caretakers/archive", req -> {
-            app.archivePrimaryCaretaker(req.str("firstName"), req.str("lastName"));
+        // ---------------- people (administrator) ----------------
+        get("/api/staff", ADMIN, req -> app.retrieveAllStaff());
+        post("/api/staff/archive", ADMIN, req -> {
+            app.archiveStaff(req.str("username"));
+            sessions.removeAllFor(req.str("username")); // log them out everywhere
             return ok();
         });
-        get("/api/secondary-caretakers", req -> app.retrieveAllSecondaryCaretakers());
-        post("/api/secondary-caretakers/archive", req -> {
+        post("/api/staff/update", ADMIN, req -> {
+            app.updateStaffContact(req.str("username"), req.str("email"), req.str("phone"));
+            return ok();
+        });
+        get("/api/primary-caretakers", ADMIN, req -> app.retrieveAllPrimaryCaretakers());
+        post("/api/primary-caretakers/update", ADMIN, req -> {
+            app.updatePrimaryCaretakerContact(req.str("firstName"), req.str("lastName"), req.str("email"),
+                    req.str("phone"), req.str("addressLine1"), req.optionalStr("addressLine2"), req.str("city"),
+                    req.str("state"), req.str("zipcode"));
+            return ok();
+        });
+        post("/api/primary-caretakers/archive", ADMIN, req -> {
+            app.archivePrimaryCaretaker(req.str("firstName"), req.str("lastName"));
+            logOutPerson(req.str("firstName"), req.str("lastName"));
+            return ok();
+        });
+        get("/api/secondary-caretakers", ADMIN, req -> app.retrieveAllSecondaryCaretakers());
+        post("/api/secondary-caretakers/archive", ADMIN, req -> {
             app.archiveSecondaryCaretaker(req.str("firstName"), req.str("lastName"));
             return ok();
         });
 
         // ---------------- secondary caretaker assignments ----------------
-        get("/api/assignments", req ->
-                app.retrieveCaretakersByChild(req.query("childFirstName"), req.query("childLastName")));
-        post("/api/assignments", req -> {
+        get("/api/assignments", STAFF_OR_CARETAKER, req -> {
+            requireChildAccess(req, req.query("childFirstName"), req.query("childLastName"));
+            return app.retrieveCaretakersByChild(req.query("childFirstName"), req.query("childLastName"));
+        });
+        post("/api/assignments", STAFF_OR_CARETAKER, req -> {
+            requireChildAccess(req, req.str("childFirstName"), req.str("childLastName"));
             app.assignSecondaryCaretaker(req.str("childFirstName"), req.str("childLastName"),
                     req.str("caretakerFirstName"), req.str("caretakerLastName"));
             return ok();
         });
-        post("/api/assignments/remove", req -> {
+        // Adds a new (or existing) secondary caretaker and authorizes them for the child.
+        post("/api/assignments/add-caretaker", STAFF_OR_CARETAKER, req -> {
+            requireChildAccess(req, req.str("childFirstName"), req.str("childLastName"));
+            app.addSecondaryCaretakerToChild(req.str("childFirstName"), req.str("childLastName"),
+                    new SecondaryCaretaker(req.str("firstName"), req.str("lastName"), req.str("email"),
+                            req.str("phone"), req.str("addressLine1"), req.optionalStr("addressLine2"),
+                            req.str("city"), req.str("state"), req.str("zipcode")));
+            return ok();
+        });
+        post("/api/assignments/remove", STAFF_OR_CARETAKER, req -> {
+            requireChildAccess(req, req.str("childFirstName"), req.str("childLastName"));
             app.removeSecondaryCaretaker(req.str("childFirstName"), req.str("childLastName"),
                     req.str("caretakerFirstName"), req.str("caretakerLastName"));
             return ok();
         });
 
         // ---------------- child requests ----------------
-        get("/api/child-requests", req -> req.optionalQuery("type") != null
+        get("/api/child-requests", STAFF, req -> req.optionalQuery("type") != null
                 && ChildRequest.REMOVE.equals(ChildRequest.normalizeRequestType(req.optionalQuery("type")))
                 ? app.retrieveRemoveChildQueue()
                 : app.retrieveAddChildQueue());
-        // For removal requests only firstName, lastName, requestType and removalReason are needed;
-        // the rest is copied from the child's record.
-        post("/api/child-requests", req -> {
+        // Caretakers submit requests. For "Add" the caretaker is always recorded as the primary
+        // caretaker; for "Removal" the child must be theirs. For removal requests only firstName,
+        // lastName, requestType and removalReason are needed (the rest is copied from the record).
+        post("/api/child-requests", CARETAKER, req -> {
+            String type = ChildRequest.normalizeRequestType(req.str("requestType"));
+            if (ChildRequest.REMOVE.equals(type)) requireChildAccess(req, req.str("firstName"), req.str("lastName"));
             app.submitChildRequest(new ChildRequest(req.str("firstName"), req.str("lastName"),
-                    req.optionalStr("primaryCaretakerFirstName"), req.optionalStr("primaryCaretakerLastName"),
+                    req.session().firstName, req.session().lastName,
                     req.optionalStr("dateOfBirth") == null ? null : req.date("dateOfBirth"),
                     req.optionalStr("medicationInfo"), req.optionalStr("group"),
-                    req.str("requestType"), req.optionalStr("removalReason")));
+                    type, req.optionalStr("removalReason")));
             return ok();
         });
-        post("/api/child-requests/next", req -> app.retrieveNextChildRequest(req.str("type")));
-        post("/api/child-requests/approve", req -> {
+        post("/api/child-requests/next", STAFF, req -> app.retrieveNextChildRequest(req.str("type")));
+        post("/api/child-requests/approve", STAFF, req -> {
             app.approveChildRequest(req.str("firstName"), req.str("lastName"));
             return ok();
         });
-        post("/api/child-requests/reject", req -> {
+        post("/api/child-requests/reject", STAFF, req -> {
             app.rejectChildRequest(req.str("firstName"), req.str("lastName"));
             return ok();
         });
 
         // ---------------- medications ----------------
-        get("/api/medications", req ->
-                app.retrieveMedications(req.query("childFirstName"), req.query("childLastName")));
-        post("/api/medications", req -> { app.addMedication(medication(req)); return ok(); });
-        put("/api/medications", req -> { app.updateMedication(medication(req)); return ok(); });
-        post("/api/medications/remove", req -> {
+        get("/api/medications", STAFF_OR_CARETAKER, req -> {
+            requireChildAccess(req, req.query("childFirstName"), req.query("childLastName"));
+            return app.retrieveMedications(req.query("childFirstName"), req.query("childLastName"));
+        });
+        post("/api/medications", STAFF, req -> { app.addMedication(medication(req)); return ok(); });
+        put("/api/medications", STAFF, req -> { app.updateMedication(medication(req)); return ok(); });
+        post("/api/medications/remove", STAFF, req -> {
             app.removeMedication(req.str("childFirstName"), req.str("childLastName"), req.str("name"));
             return ok();
         });
 
         // ---------------- user requests ----------------
-        get("/api/user-requests", req -> app.retrieveUserRequestQueue(
+        get("/api/user-requests", ADMIN, req -> app.retrieveUserRequestQueue(
                 req.optionalQuery("type") == null ? UserRequest.ADD : req.optionalQuery("type")));
-        post("/api/user-requests", req -> {
+        // Public: people request an account from the login page, before they have one.
+        post("/api/user-requests", PUBLIC, req -> {
             app.submitUserRequest(new UserRequest(req.str("firstName"), req.str("lastName"),
                     req.optionalStr("email"), req.optionalStr("phone"),
                     req.optionalStr("addressLine1"), req.optionalStr("addressLine2"), req.optionalStr("city"),
@@ -201,38 +289,41 @@ public class ApiServer {
                     req.str("requestType"), req.optionalStr("removalReason")));
             return ok();
         });
-        post("/api/user-requests/next", req -> app.retrieveNextUserRequest(req.str("type")));
-        post("/api/user-requests/approve", req -> {
-            app.approveUserRequest(req.str("firstName"), req.str("lastName"));
-            return ok();
+        post("/api/user-requests/next", ADMIN, req -> app.retrieveNextUserRequest(req.str("type")));
+        // Returns {username, password} when a new login was created, otherwise {ok: true}.
+        post("/api/user-requests/approve", ADMIN, req -> {
+            Map<String, String> newLogin = app.approveUserRequest(req.str("firstName"), req.str("lastName"));
+            if (newLogin == null) logOutPerson(req.str("firstName"), req.str("lastName")); // a removal was approved
+            return newLogin != null ? newLogin : ok();
         });
-        post("/api/user-requests/reject", req -> {
+        post("/api/user-requests/reject", ADMIN, req -> {
             app.rejectUserRequest(req.str("firstName"), req.str("lastName"));
             return ok();
         });
 
         // ---------------- attendance ----------------
-        get("/api/attendance", req -> {
+        get("/api/attendance", STAFF_OR_CARETAKER, req -> {
             String date = req.optionalQuery("date");
             String first = req.optionalQuery("childFirstName");
             String last = req.optionalQuery("childLastName");
+            if (req.isCaretaker() || (first != null && last != null)) {
+                // caretakers may only ask about one of their own children
+                requireChildAccess(req, req.query("childFirstName"), req.query("childLastName"));
+                return app.retrieveAttendanceByChild(first, last);
+            }
             if (date != null) return app.retrieveAttendanceByDate(LocalDate.parse(date));
-            if (first != null && last != null) return app.retrieveAttendanceByChild(first, last);
             return app.retrieveAllAttendance();
         });
-        post("/api/attendance/drop-off", req -> {
+        // The staff member recorded on the attendance row is whoever is logged in.
+        post("/api/attendance/drop-off", STAFF, req -> {
             LocalDateTime time = req.optionalDateTime("dropOffTime");
-            // StaffUsername is required by the table; default to the logged-in staff member.
-            String staff = req.optionalStr("staffUsername");
-            if (staff == null && app.getCurrentUser() != null) staff = app.getCurrentUser().getUsername();
-            if (staff == null) throw new IllegalArgumentException("Missing field: staffUsername");
             Attendance a = new Attendance(req.str("childFirstName"), req.str("childLastName"),
                     time != null ? time : LocalDateTime.now(),
-                    req.str("dropOffFirstName"), req.str("dropOffLastName"), staff);
+                    req.str("dropOffFirstName"), req.str("dropOffLastName"), req.session().username);
             app.recordDropOff(a);
             return a; // includes the new attendanceID
         });
-        post("/api/attendance/pick-up", req -> {
+        post("/api/attendance/pick-up", STAFF, req -> {
             Attendance pickUp = new Attendance(0, null, null, null, req.optionalDateTime("pickUpTime"), null,
                     null, null, req.str("pickUpFirstName"), req.str("pickUpLastName"), null);
             app.recordPickUp((int) req.num("attendanceID"), pickUp);
@@ -240,25 +331,108 @@ public class ApiServer {
         });
 
         // ---------------- payments ----------------
-        get("/api/payments", req -> {
+        get("/api/payments", STAFF_OR_CARETAKER, req -> {
             String first = req.optionalQuery("childFirstName");
             String last = req.optionalQuery("childLastName");
-            return (first != null && last != null)
-                    ? app.retrievePaymentsByChild(first, last)
-                    : app.retrieveAllPayments();
+            if (req.isCaretaker() || (first != null && last != null)) {
+                requireChildAccess(req, req.query("childFirstName"), req.query("childLastName"));
+                return app.retrievePaymentsByChild(first, last);
+            }
+            return app.retrieveAllPayments();
         });
-        get("/api/payments/outstanding", req -> app.retrieveOutstandingPayments());
-        post("/api/payments", req -> {
-            Payment p = new Payment(req.str("childFirstName"), req.str("childLastName"), req.num("amountDue"));
+        get("/api/payments/outstanding", STAFF, req -> app.retrieveOutstandingPayments());
+        // amountPaid, status, recordedAt and dueDate are optional (default 0, "Pending", now, none).
+        post("/api/payments", STAFF, req -> {
+            double amountPaid = req.optionalStr("amountPaid") == null ? 0 : req.num("amountPaid");
+            LocalDateTime recordedAt = req.optionalDateTime("recordedAt");
+            Payment p = new Payment(0, req.str("childFirstName"), req.str("childLastName"), req.num("amountDue"),
+                    amountPaid, req.optionalStr("status") == null ? "Pending" : req.str("status"),
+                    recordedAt != null ? recordedAt : LocalDateTime.now(),
+                    amountPaid > 0 ? LocalDateTime.now() : null, req.optionalDateTime("dueDate"));
             app.createPayment(p);
             return p; // includes the new paymentID
         });
-        put("/api/payments", req -> {
+        // A payment toward one bill. A caretaker may only pay bills for their own children.
+        post("/api/payments/pay", STAFF_OR_CARETAKER, req -> {
+            int paymentID = (int) req.num("paymentID");
+            if (req.isCaretaker()) {
+                Payment bill = app.retrievePayment(paymentID);
+                if (bill == null) throw new IllegalArgumentException("Payment record not found: " + paymentID);
+                requireChildAccess(req, bill.getChildFirstName(), bill.getChildLastName());
+            }
+            return app.makePayment(paymentID, req.num("amount"));
+        });
+        put("/api/payments", STAFF, req -> {
             app.updatePayment(new Payment((int) req.num("paymentID"), req.str("childFirstName"),
                     req.str("childLastName"), req.num("amountDue"), req.num("amountPaid"), req.str("status"),
-                    req.optionalDateTime("recordedAt"), req.optionalDateTime("paidAt")));
+                    req.optionalDateTime("recordedAt"), req.optionalDateTime("paidAt"),
+                    req.optionalDateTime("dueDate")));
             return ok();
         });
+    }
+
+    // ------------------------------------------------------------------ permission helpers
+
+    /**
+     * Staff may see any child. A caretaker may only see children whose primary caretaker they are;
+     * for anyone else this throws ForbiddenException (403). Returns the child.
+     */
+    private Child requireChildAccess(Request req, String childFirstName, String childLastName) {
+        Child child = app.retrieveChild(childFirstName, childLastName);
+        if (child == null) throw new IllegalArgumentException("Child not found: " + childFirstName + " " + childLastName);
+        if (req.isCaretaker()) {
+            SessionManager.Session s = req.session();
+            boolean isTheirs = child.getPrimaryCaretakerFirstName().equalsIgnoreCase(s.firstName)
+                    && child.getPrimaryCaretakerLastName().equalsIgnoreCase(s.lastName);
+            if (!isTheirs) throw new ForbiddenException("You can only access your own children's records.");
+        }
+        return child;
+    }
+
+    /** Ends the sessions of a staff member or primary caretaker found by name (after archiving them). */
+    private void logOutPerson(String firstName, String lastName) {
+        Staff staff = app.findStaffByName(firstName, lastName);
+        if (staff != null) sessions.removeAllFor(staff.getUsername());
+        for (PrimaryCaretaker caretaker : app.retrieveAllPrimaryCaretakers()) {
+            if (caretaker.getFirstName().equalsIgnoreCase(firstName) && caretaker.getLastName().equalsIgnoreCase(lastName)) {
+                sessions.removeAllFor(caretaker.getUsername());
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ session cookies
+
+    /**
+     * Sends the session ID to the browser. The browser stores it and sends it back with every
+     * request to this site. What each attribute means:
+     *   HttpOnly     - JavaScript on the page can't read the cookie, so a malicious script
+     *                  can't steal the session ID. Only the browser itself sends it.
+     *   SameSite=Lax - the browser won't send the cookie on requests that other websites trigger
+     *                  in the background (protects against "cross-site request forgery").
+     *   Path=/       - send it for every page/URL on this site.
+     *   (no Max-Age) - a "session cookie": the browser forgets it when it is closed. The server
+     *                  also ends the session after SessionManager.IDLE_TIMEOUT of inactivity.
+     *   Secure       - not set, because the dev server uses http://. Add it when the site uses
+     *                  https://, so the cookie is never sent unencrypted.
+     */
+    private static void setSessionCookie(HttpExchange ex, String sessionId) {
+        ex.getResponseHeaders().add("Set-Cookie", SESSION_COOKIE + "=" + sessionId + "; HttpOnly; SameSite=Lax; Path=/");
+    }
+
+    /** Tells the browser to delete the cookie (Max-Age=0 means "expires now"). */
+    private static void clearSessionCookie(HttpExchange ex) {
+        ex.getResponseHeaders().add("Set-Cookie", SESSION_COOKIE + "=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0");
+    }
+
+    /** Reads the session ID from the request's Cookie header ("SESSION=abc; other=xyz"), or null. */
+    private static String sessionIdFrom(HttpExchange ex) {
+        for (String header : ex.getRequestHeaders().getOrDefault("Cookie", java.util.List.of())) {
+            for (String cookie : header.split(";")) {
+                String[] parts = cookie.trim().split("=", 2);
+                if (parts.length == 2 && parts[0].equals(SESSION_COOKIE) && !parts[1].isEmpty()) return parts[1];
+            }
+        }
+        return null;
     }
 
     // ------------------------------------------------------------------ plumbing
@@ -272,59 +446,80 @@ public class ApiServer {
                 req.optionalStr("directions"), req.optionalStr("dosage"), req.optionalStr("notes"));
     }
 
-    private static Map<String, Object> userInfo(LoginCredentials c) {
+    /** What the front end gets back about the logged-in user (never the password hash or session ID). */
+    private static Map<String, Object> userInfo(SessionManager.Session s) {
         Map<String, Object> info = new LinkedHashMap<>();
-        info.put("username", c.getUsername());
-        info.put("email", c.getEmail());
-        info.put("role", c.getRole());
-        info.put("displayName", displayName(c));
+        info.put("username", s.username);
+        info.put("email", s.email);
+        info.put("role", s.role);
+        info.put("firstName", s.firstName);
+        info.put("lastName", s.lastName);
+        info.put("displayName", s.firstName != null ? s.firstName + " " + s.lastName : s.username);
         return info;
     }
 
-    /** "First Last" from the staff or caretaker record, falling back to the username. */
-    private static String displayName(LoginCredentials c) {
+    /** {first, last} from the staff or caretaker record, or {null, null} (e.g. for the administrator). */
+    private static String[] personName(LoginCredentials c) {
         try {
             String role = c.getRole() == null ? "" : c.getRole().toLowerCase();
             if (role.contains("staff")) {
                 Staff s = c.retrieveStaffAccount(c.getUsername());
-                if (s != null) return s.getFirstName() + " " + s.getLastName();
+                if (s != null) return new String[] { s.getFirstName(), s.getLastName() };
             } else if (role.contains("caretaker")) {
                 PrimaryCaretaker p = c.retrievePrimaryCaretakerAccount(c.getUsername());
-                if (p != null) return p.getFirstName() + " " + p.getLastName();
+                if (p != null) return new String[] { p.getFirstName(), p.getLastName() };
             }
         } catch (DatabaseException ignored) {
-            // no matching record; use the username
+            // no matching record
         }
-        return c.getUsername();
+        return new String[] { null, null };
     }
 
+    /** 401: not logged in (or wrong password). */
     private static final class UnauthorizedException extends RuntimeException {
         UnauthorizedException(String message) { super(message); }
     }
 
+    /** 403: logged in, but this user isn't allowed to do this. */
+    private static final class ForbiddenException extends RuntimeException {
+        ForbiddenException(String message) { super(message); }
+    }
+
+    /**
+     * Runs for every request: finds the route, checks the caller's session against the roles the
+     * route allows, runs it, and sends the result back as JSON.
+     */
     private void handle(HttpExchange ex) throws IOException {
         int status = 200;
         Object result;
         try {
             String path = ex.getRequestURI().getPath().replaceAll("/+$", "");
-            Route route = routes.get(ex.getRequestMethod() + " " + path);
-            if (route == null) {
+            Endpoint endpoint = routes.get(ex.getRequestMethod() + " " + path);
+            if (endpoint == null) {
                 status = 404;
                 result = error("No API route for " + ex.getRequestMethod() + " " + path);
             } else {
+                // 1. Who is asking? (null if there's no valid session cookie)
+                SessionManager.Session session = sessions.find(sessionIdFrom(ex));
+                // 2. Are they allowed to call this route?
+                checkAccess(endpoint.allowedRoles(), session);
+                // 3. Run it.
                 String body = new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
-                result = route.handle(new Request(parseQuery(ex.getRequestURI().getRawQuery()),
-                        Json.parseObject(body)));
+                result = endpoint.route().handle(new Request(parseQuery(ex.getRequestURI().getRawQuery()),
+                        Json.parseObject(body), session, ex));
             }
         } catch (UnauthorizedException e) {
             status = 401;
+            result = error(e.getMessage());
+        } catch (ForbiddenException e) {
+            status = 403;
             result = error(e.getMessage());
         } catch (IllegalArgumentException | DateTimeParseException e) {
             // bad input, or the record doesn't exist
             status = e.getMessage() != null && e.getMessage().contains("not found") ? 404 : 400;
             result = error(e.getMessage());
         } catch (IllegalStateException e) {
-            status = 409; // e.g. approving a request that wasn't retrieved for review first
+            status = 409;
             result = error(e.getMessage());
         } catch (Exception e) {
             status = 500;
@@ -339,6 +534,17 @@ public class ApiServer {
         try (OutputStream out = ex.getResponseBody()) {
             out.write(bytes);
         }
+    }
+
+    /** Throws 401 if the route needs a login and there's no session, 403 if the role isn't allowed. */
+    private static void checkAccess(Set<String> allowedRoles, SessionManager.Session session) {
+        if (allowedRoles.isEmpty()) return; // PUBLIC
+        if (session == null) throw new UnauthorizedException("Please log in (your session may have expired).");
+        if (allowedRoles.contains("*")) return; // LOGGED_IN
+        for (String role : allowedRoles) {
+            if (session.hasRole(role)) return;
+        }
+        throw new ForbiddenException("Your account (" + session.role + ") isn't allowed to do this.");
     }
 
     private static Map<String, Object> error(String message) {
@@ -360,8 +566,10 @@ public class ApiServer {
     public void start(int port) throws IOException {
         HttpServer server = HttpServer.create(new InetSocketAddress(port), 0);
         server.createContext("/api", this::handle);
-        // Default executor = one thread, so requests are handled one at a time. That keeps the
-        // shared ChildManagementMain (logged-in user, requests under review) consistent.
+        // A pool of threads, so several people's requests are handled at the same time instead of
+        // waiting in line. Everything shared between requests (sessions, the request maps in
+        // ChildManagementMain) uses thread-safe collections; each database call opens its own connection.
+        server.setExecutor(Executors.newFixedThreadPool(16));
         server.start();
         System.out.println("API server running on http://localhost:" + port + "/api");
     }

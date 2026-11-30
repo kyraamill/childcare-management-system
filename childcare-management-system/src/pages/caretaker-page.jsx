@@ -1,19 +1,22 @@
 import { useNavigate } from "react-router-dom";
 import { CreateAccountMenu } from "../components/CreateAccountMenu";
 import CaretakerNavigationBar from "../components/CaretakerNavigationBar";
-
-const associatedChildren = [
-	{ name: "Avery Johnson", group: "Bluebirds", relationship: "Primary caretaker", primaryCaretaker: "Jane Doe" },
-	{ name: "Jordan Williams", group: "Bluebirds", relationship: "Authorized caretaker", primaryCaretaker: "Tanya Williams" },
-	{ name: "Sofia Martinez", group: "Sunflowers", relationship: "Primary caretaker", primaryCaretaker: "Jane Doe" },
-];
+import LoadState from "../components/LoadState";
+import { getSessionUser, fullName } from "../api/session";
+import { loadCaretakerChildren } from "../api/records";
+import { useApiData } from "../api/useApiData";
 
 function CaretakerPage() {
 	const navigate = useNavigate();
-	const caretakerName = sessionStorage.getItem("caretakerDisplayName") || "Jane Doe";
-	const isPrimaryCaretaker = associatedChildren.some((child) => (
-		child.primaryCaretaker.toLowerCase() === caretakerName.trim().toLowerCase()
-	));
+	const user = getSessionUser();
+	//children whose primary caretaker is the logged-in user
+	const { data, isLoading, error } = useApiData(() => loadCaretakerChildren(user), [user?.username]);
+	const associatedChildren = (data?.children ?? []).map((child) => ({
+		name: fullName(child),
+		group: child.group || "Unassigned",
+		relationship: "Primary caretaker",
+	}));
+	const isPrimaryCaretaker = associatedChildren.length > 0;
 
 	function openChildProfile(childName) {
 		navigate(`/caretaker/children-profiles?child=${encodeURIComponent(childName)}`);
@@ -57,6 +60,8 @@ function CaretakerPage() {
 					</div>
 					<span className="queue-count">{associatedChildren.length}</span>
 				</div>
+				<LoadState isLoading={isLoading} error={error} what="your children" />
+				{!isLoading && !error && associatedChildren.length === 0 && <p className="empty-queue">No children are linked to your account yet.</p>}
 				<div className="caretaker-associated-grid">
 					{associatedChildren.map((child) => (
 						<button className={`caretaker-associated-card ${child.relationship === "Authorized caretaker" ? "caretaker-associated-card--restricted" : ""}`} type="button" key={child.name} disabled={child.relationship === "Authorized caretaker"} onClick={() => openChildProfile(child.name)}>

@@ -115,9 +115,10 @@ UNLOCK TABLES;
 
 LOCK TABLES `paymentrecords` WRITE;
 /*!40000 ALTER TABLE `paymentrecords` DISABLE KEYS */;
-INSERT INTO `paymentrecords` (`PaymentID`, `ChildFirstName`, `ChildLastName`, `AmountDue`, `AmountPaid`, `Status`, `RecordedAt`, `PaidAt`) VALUES (1,'Emma','Doe',250.00,250.00,'Paid','2026-10-01 09:00:00','2026-10-03 12:30:00');
-INSERT INTO `paymentrecords` (`PaymentID`, `ChildFirstName`, `ChildLastName`, `AmountDue`, `AmountPaid`, `Status`, `RecordedAt`, `PaidAt`) VALUES (2,'Noah','Doe',250.00,100.00,'Partial','2026-10-01 09:00:00','2026-10-05 10:15:00');
-INSERT INTO `paymentrecords` (`PaymentID`, `ChildFirstName`, `ChildLastName`, `AmountDue`, `AmountPaid`, `Status`, `RecordedAt`, `PaidAt`) VALUES (3,'Lucas','Perez',275.00,0.00,'Pending','2026-10-01 09:00:00',NULL);
+INSERT INTO `paymentrecords` (`PaymentID`, `ChildFirstName`, `ChildLastName`, `AmountDue`, `AmountPaid`, `Status`, `RecordedAt`, `PaidAt`, `DueDate`) VALUES (1,'Emma','Doe',250.00,250.00,'Paid','2026-10-01 09:00:00','2026-10-03 12:30:00','2026-12-14 11:59:00');
+INSERT INTO `paymentrecords` (`PaymentID`, `ChildFirstName`, `ChildLastName`, `AmountDue`, `AmountPaid`, `Status`, `RecordedAt`, `PaidAt`, `DueDate`) VALUES (2,'Noah','Doe',250.00,100.00,'Partial','2026-10-01 09:00:00','2026-10-05 10:15:00','2026-10-14 11:59:00');
+INSERT INTO `paymentrecords` (`PaymentID`, `ChildFirstName`, `ChildLastName`, `AmountDue`, `AmountPaid`, `Status`, `RecordedAt`, `PaidAt`, `DueDate`) VALUES (3,'Lucas','Perez',275.00,0.00,'Pending','2026-10-01 09:00:00',NULL,NULL);
+INSERT INTO `paymentrecords` (`PaymentID`, `ChildFirstName`, `ChildLastName`, `AmountDue`, `AmountPaid`, `Status`, `RecordedAt`, `PaidAt`, `DueDate`) VALUES (4,'Noah','Doe',300.00,2.00,'Partial','2026-10-01 09:00:00','2026-10-05 10:15:00','2026-10-14 11:59:00');
 /*!40000 ALTER TABLE `paymentrecords` ENABLE KEYS */;
 UNLOCK TABLES;
 

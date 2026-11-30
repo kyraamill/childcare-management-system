@@ -1,114 +1,59 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { usStateAbbreviations } from "../data/us-states";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import CaretakerNavigationBar from "../components/CaretakerNavigationBar";
 import MedicationList from "../components/MedicationList";
 import { api } from "../api";
+import { getSessionUser, fullName } from "../api/session";
+import { loadCaretakerChildren } from "../api/records";
+import { useApiData } from "../api/useApiData";
 
-//joins a caretaker's address fields from the database into one line
-function formatAddress(caretaker) {
-	const street = [caretaker.addressLine1, caretaker.addressLine2].filter(Boolean).join(", ");
-	return [street, caretaker.city, [caretaker.state, caretaker.zipcode].filter(Boolean).join(" ")].filter(Boolean).join(", ");
-}
-
-//loads the caretaker's children from the backend, along with each child's secondary caretakers
-//(medications come back with each child)
-async function loadChildProfiles(caretakerFirstName, caretakerLastName) {
-	const children = await api.children.getByCaretaker(caretakerFirstName, caretakerLastName);
-	const activeChildren = children.filter((child) => !child.archivedStatus);
-	const caretakerLists = await Promise.all(activeChildren.map((child) => api.secondaryCaretakers.getForChild(child.firstName, child.lastName)));
-
-	const directory = {};
-	const profiles = activeChildren.map((child, index) => {
-		const otherCaretakers = caretakerLists[index].map((caretaker) => {
-			const name = `${caretaker.firstName} ${caretaker.lastName}`;
-			directory[name] = {
-				firstName: caretaker.firstName,
-				lastName: caretaker.lastName,
-				email: caretaker.email,
-				phone: caretaker.phone,
-				mailingAddress: formatAddress(caretaker),
-			};
-			return name;
-		});
-		return {
-			...child,
-			id: `${child.firstName} ${child.lastName}`, //first + last name is the child's key in the database
-			medications: child.medications.map((medication) => ({ ...medication, id: medication.name })),
-			otherCaretakers,
-		};
-	});
-	return { profiles, directory };
-}
+const emptyCaretakerForm = { firstName: "", lastName: "", phone: "", email: "", mailingAddress: "", city: "", state: "", zip: "" };
 
 function ChildProfilesPage() {
 	const navigate = useNavigate();
 	const [searchParams] = useSearchParams();
-	const [profiles, setProfiles] = useState([]);
-	const [isLoading, setIsLoading] = useState(true);
-	const [loadError, setLoadError] = useState("");
 	const [searchTerm, setSearchTerm] = useState("");
-	const [selectedChild, setSelectedChild] = useState(null);
+	const [selectedChildId, setSelectedChildId] = useState(null);
 	const [isEditingCaretakers, setIsEditingCaretakers] = useState(false);
-	const [caretakerForm, setCaretakerForm] = useState({ firstName: "", lastName: "", phone: "", email: "", mailingAddress: "", state: "", zip: "" });
-	const [caretakerDetails, setCaretakerDetails] = useState({});
+	const [caretakerForm, setCaretakerForm] = useState(emptyCaretakerForm);
 	const [pendingCaretakerChange, setPendingCaretakerChange] = useState(null);
+	const [caretakerError, setCaretakerError] = useState("");
 	const [removalReason, setRemovalReason] = useState("");
 	const [removalRequestStep, setRemovalRequestStep] = useState(null);
+	const [removalError, setRemovalError] = useState("");
 	const [selectedCaretaker, setSelectedCaretaker] = useState(null);
-	const caretakerName = sessionStorage.getItem("caretakerDisplayName") || "Jane Doe";
-	const primaryCaretakerName = caretakerName.trim().toLowerCase();
+	const user = getSessionUser();
+	const caretakerName = user?.displayName ?? "";
 
-	//fetch this caretaker's children from the database when the page opens
-	useEffect(() => {
-		let ignore = false; //stops a slow response from updating the page after it has closed
-		const [firstName, ...rest] = caretakerName.trim().split(" ");
-		loadChildProfiles(firstName, rest.join(" "))
-			.then(({ profiles: loadedProfiles, directory }) => {
-				if (ignore) return;
-				setProfiles(loadedProfiles);
-				setCaretakerDetails(directory);
-			})
-			.catch((error) => {
-				if (!ignore) setLoadError(error.message);
-			})
-			.finally(() => {
-				if (!ignore) setIsLoading(false);
-			});
-		return () => { ignore = true; };
-	}, [caretakerName]);
+	//this caretaker's children (with medications and secondary caretakers) from the database
+	const { data, isLoading, error: loadError, reload } = useApiData(() => loadCaretakerChildren(user), [user?.username]);
+	const profiles = data?.children ?? [];
+	const caretakerDetails = data?.caretakerDetails ?? {};
 
-	const associatedChildren = profiles.map((child) => ({
-		...child,
-		isPrimaryCaretaker: `${child.primaryCaretakerFirstName} ${child.primaryCaretakerLastName}`.toLowerCase() === primaryCaretakerName,
-	}));
-	const primaryChildren = associatedChildren.filter((child) => child.isPrimaryCaretaker);
+	//every loaded child has this user as primary caretaker
+	const associatedChildren = profiles.map((child) => ({ ...child, isPrimaryCaretaker: true }));
+	const primaryChildren = associatedChildren;
 	const normalizedSearch = searchTerm.trim().toLowerCase();
 	const matchingPrimaryChildren = primaryChildren.filter((child) => {
 		const searchableText = `${child.firstName} ${child.lastName} ${child.dateOfBirth}`.toLowerCase();
 		return searchableText.includes(normalizedSearch);
 	});
+	//?child=First Last opens that profile (used by links from the dashboard)
 	const requestedChildName = searchParams.get("child");
+	const selectedChild = associatedChildren.find((child) => child.id === (selectedChildId ?? requestedChildName)) ?? null;
 
-	useEffect(() => {
-		if (!requestedChildName) return;
-		const requestedChild = associatedChildren.find((child) => `${child.firstName} ${child.lastName}` === requestedChildName);
-		if (requestedChild?.isPrimaryCaretaker) setSelectedChild(requestedChild);
-	}, [requestedChildName, profiles]);
+	function setSelectedChild(child) {
+		setSelectedChildId(child ? child.id : "");
+	}
 
 	function handleSearchChange(event) {
 		setSearchTerm(event.target.value);
 		setSelectedChild(null);
 	}
 
-	function updateCaretakers(nextCaretakers) {
-		setProfiles((currentProfiles) => currentProfiles.map((child) => (
-			child.id === selectedChild.id ? { ...child, otherCaretakers: nextCaretakers } : child
-		)));
-		setSelectedChild((currentChild) => ({ ...currentChild, otherCaretakers: nextCaretakers }));
-	}
-
 	function handleRemoveCaretaker(caretaker) {
+		setCaretakerError("");
 		setPendingCaretakerChange({ action: "remove", caretaker });
 	}
 
@@ -118,18 +63,39 @@ function ChildProfilesPage() {
 		if (Object.values(details).some((value) => !value)) return;
 		const caretaker = `${details.firstName} ${details.lastName}`;
 		if (selectedChild.otherCaretakers.includes(caretaker) || caretaker.toLowerCase() === caretakerName.trim().toLowerCase()) return;
+		setCaretakerError("");
 		setPendingCaretakerChange({ action: "add", caretaker, details });
 	}
 
-	function confirmCaretakerChange() {
-		const { action, caretaker } = pendingCaretakerChange;
-		const nextCaretakers = action === "add"
-			? [...selectedChild.otherCaretakers, caretaker]
-			: selectedChild.otherCaretakers.filter((name) => name !== caretaker);
-		updateCaretakers(nextCaretakers);
-		if (action === "add") setCaretakerDetails((currentDetails) => ({ ...currentDetails, [caretaker]: pendingCaretakerChange.details }));
+	//saves the change to childtosecondarycaretaker (adding also creates the secondary caretaker record if needed)
+	async function confirmCaretakerChange() {
+		const { action, caretaker, details } = pendingCaretakerChange;
+		const child = { childFirstName: selectedChild.firstName, childLastName: selectedChild.lastName };
+		try {
+			if (action === "add") {
+				await api.secondaryCaretakers.addToChild({
+					...child,
+					firstName: details.firstName,
+					lastName: details.lastName,
+					email: details.email,
+					phone: details.phone.replace(/\D/g, ""),
+					addressLine1: details.mailingAddress,
+					city: details.city,
+					state: details.state,
+					zipcode: details.zip,
+				});
+			} else {
+				const { firstName, lastName } = caretakerDetails[caretaker];
+				await api.secondaryCaretakers.unassign({ ...child, caretakerFirstName: firstName, caretakerLastName: lastName });
+			}
+		} catch (error) {
+			setCaretakerError(error.message);
+			setPendingCaretakerChange(null);
+			return;
+		}
 		setPendingCaretakerChange(null);
-		setCaretakerForm({ firstName: "", lastName: "", phone: "", email: "", mailingAddress: "", state: "", zip: "" });
+		setCaretakerForm(emptyCaretakerForm);
+		reload();
 	}
 
 	function handleCaretakerFieldChange(event) {
@@ -139,6 +105,7 @@ function ChildProfilesPage() {
 
 	function openRemovalRequest() {
 		setRemovalReason("");
+		setRemovalError("");
 		setRemovalRequestStep("reason");
 	}
 
@@ -148,7 +115,21 @@ function ChildProfilesPage() {
 		setRemovalRequestStep("confirm");
 	}
 
-	function submitRemovalRequest() {
+	//adds a "Removal" request to the queue for staff to review
+	async function submitRemovalRequest() {
+		try {
+			await api.childRequests.submit({
+				firstName: selectedChild.firstName,
+				lastName: selectedChild.lastName,
+				requestType: "Removal",
+				removalReason: removalReason.trim(),
+			});
+		} catch (error) {
+			setRemovalError(error.message.includes("Duplicate")
+				? `A request for ${fullName(selectedChild)} is already waiting for staff review.`
+				: error.message);
+			return;
+		}
 		setRemovalRequestStep("submitted");
 	}
 
@@ -300,6 +281,7 @@ function ChildProfilesPage() {
 										<input id="caretaker-phone" name="phone" type="tel" placeholder="Phone number" value={caretakerForm.phone} onChange={handleCaretakerFieldChange} required />
 										<input id="caretaker-email" name="email" type="email" placeholder="Email address" value={caretakerForm.email} onChange={handleCaretakerFieldChange} required />
 										<input id="caretaker-address" className="caretaker-form-field-wide" name="mailingAddress" type="text" placeholder="Street address" value={caretakerForm.mailingAddress} onChange={handleCaretakerFieldChange} required />
+										<input id="caretaker-city" name="city" type="text" placeholder="City" value={caretakerForm.city} onChange={handleCaretakerFieldChange} required />
 										<select id="caretaker-state" name="state" value={caretakerForm.state} onChange={handleCaretakerFieldChange} required>
 											<option value="">Select state</option>
 											{usStateAbbreviations.map((state) => <option key={state} value={state}>{state}</option>)}
@@ -308,6 +290,7 @@ function ChildProfilesPage() {
 										<button className="approve-button" type="submit">Add caretaker</button>
 									</div>
 								</form>
+								{caretakerError && <p className="field-error" role="alert">{caretakerError}</p>}
 								<button className="cancel-button" type="button" onClick={() => setIsEditingCaretakers(false)}>Done</button>
 							</>
 						)}
@@ -338,6 +321,7 @@ function ChildProfilesPage() {
 								<h2 id="removal-request-title">Send this removal request?</h2>
 								<p>Send a request to remove <strong>{selectedChild.firstName} {selectedChild.lastName}</strong> from your child profiles?</p>
 								<div className="removal-reason-summary"><strong>Reason</strong><span>{removalReason}</span></div>
+								{removalError && <p className="field-error" role="alert">{removalError}</p>}
 								<div className="decision-dialog-actions">
 									<button className="cancel-button" type="button" onClick={() => setRemovalRequestStep("reason")}>Back</button>
 									<button className="approve-button" type="button" onClick={submitRemovalRequest}>Send request</button>

@@ -108,6 +108,41 @@ public class DBInterfaceUserRequests {
         return list;
     }
 
+    /** Returns the waiting request for this person (of either type), or null. Nothing is removed. */
+    public UserRequest retrieveUserRequest(String firstName, String lastName) {
+        String sql = "SELECT * FROM userrequests WHERE FirstName = ? AND LastName = ?";
+        try (Connection conn = Database.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, firstName);
+            ps.setString(2, lastName);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? map(rs) : null;
+            }
+        } catch (SQLException e) {
+            throw new DatabaseException("Could not retrieve user request for " + firstName + " " + lastName, e);
+        }
+    }
+
+    /** Removes the request for this person from its queue and from userrequests (queue rows first). */
+    public void deleteUserRequest(String firstName, String lastName) {
+        try (Connection conn = Database.getConnection()) {
+            conn.setAutoCommit(false);
+            try {
+                UserRequest key = new UserRequest(firstName, lastName, null, null, null, null, null, null,
+                        null, null, null, null);
+                delete(conn, "DELETE FROM adduserrequestsqueue WHERE FirstName = ? AND LastName = ?", key);
+                delete(conn, "DELETE FROM removeuserrequestsqueue WHERE FirstName = ? AND LastName = ?", key);
+                delete(conn, "DELETE FROM userrequests WHERE FirstName = ? AND LastName = ?", key);
+                conn.commit();
+            } catch (SQLException e) {
+                conn.rollback();
+                throw e;
+            }
+        } catch (SQLException e) {
+            throw new DatabaseException("Could not delete user request for " + firstName + " " + lastName, e);
+        }
+    }
+
     // ---- helpers ----
 
     /** Requests in the given queue, oldest first. Parameter 1 is the request type. */

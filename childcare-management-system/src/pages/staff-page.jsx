@@ -3,12 +3,20 @@ import { useNavigate } from "react-router-dom";
 import { CreateAccountMenu } from "../components/CreateAccountMenu";
 import StaffNavigationBar from "../components/StaffNavigationBar";
 import searchIcon from "../assets/Magnifying_glass_icon.svg.webp";
+import { api } from "../api";
+import { logout } from "../api/session";
+import { useApiData } from "../api/useApiData";
 
 function StaffPage() {
 	const navigate = useNavigate();
 	const [showLogoutDialog, setShowLogoutDialog] = useState(false);
-	const pendingAdmittanceRequests = 2;
-	const pendingRemovalRequests = 2;
+	//number of child requests waiting in each queue
+	const { data: counts } = useApiData(async () => {
+		const [admittance, removal] = await Promise.all([api.childRequests.getQueue("Add"), api.childRequests.getQueue("Removal")]);
+		return { admittance: admittance.length, removal: removal.length };
+	}, []);
+	const pendingAdmittanceRequests = counts?.admittance ?? "…";
+	const pendingRemovalRequests = counts?.removal ?? "…";
 
 	return (
 		<main className="staff-page">
@@ -59,7 +67,7 @@ function StaffPage() {
 						<p>Your current session will end, and you will return to the sign-in page.</p>
 						<div className="logout-dialog-actions">
 							<button className="cancel-button" type="button" onClick={() => setShowLogoutDialog(false)}>Cancel</button>
-							<button className="login-button" type="button" onClick={() => navigate("/")}>Log out</button>
+							<button className="login-button" type="button" onClick={async () => { await logout(); navigate("/"); }}>Log out</button>
 						</div>
 					</section>
 				</div>

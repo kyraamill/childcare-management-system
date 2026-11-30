@@ -1,16 +1,24 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { api } from "../api";
+import { logout } from "../api/session";
+import { useApiData } from "../api/useApiData";
 
 
 export const AdministratorOptions = () => {
 
-    //variable set to 3 for frontend example, will change once backend is implemented
-    const userAddRequests = 3;
-    const userRemoveRequests = 1;
+    //number of user requests waiting in each queue
+    const { data: counts } = useApiData(async () => {
+        const [add, remove] = await Promise.all([api.userRequests.getQueue("Add"), api.userRequests.getQueue("Removal")]);
+        return { add: add.length, remove: remove.length };
+    }, []);
+    const userAddRequests = counts?.add ?? "…";
+    const userRemoveRequests = counts?.remove ?? "…";
     const navigate = useNavigate();
     const [showLogoutDialog, setShowLogoutDialog] = useState(false);
 
-    function handleLogout() {
+    async function handleLogout() {
+        await logout();
         navigate("/");
     }
     

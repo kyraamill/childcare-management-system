@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { usStateAbbreviations } from "../data/us-states";
 import { Button, Modal } from "react-bootstrap";
+import { api } from "../api";
 
 export function ChangePasswordDialog({ show, onClose }) {
     const [oldPassword, setOldPassword] = useState("");
@@ -17,10 +18,17 @@ export function ChangePasswordDialog({ show, onClose }) {
         onClose();
     }
 
-    function handleSubmit(event) {
+    //the backend checks the old password and saves the new one (hashed)
+    async function handleSubmit(event) {
         event.preventDefault();
         if (newPassword !== confirmPassword) {
             setPasswordError("New password and confirmation must match.");
+            return;
+        }
+        try {
+            await api.accounts.changePassword(oldPassword, newPassword);
+        } catch (error) {
+            setPasswordError(error.message);
             return;
         }
         handleClose();
@@ -131,6 +139,7 @@ export const CreateAccountMenu = ({ showCreateAccount = true, showChangePassword
     const [newPassword, setNewPassword] = useState("");
     const [confirmPassword, setConfirmPassword] = useState("");
     const [passwordError, setPasswordError] = useState("");
+    const [requestError, setRequestError] = useState("");
 
     function updateAddressField(fieldName, value) {
         setMailingAddress((currentAddress) => ({
@@ -147,10 +156,35 @@ export const CreateAccountMenu = ({ showCreateAccount = true, showChangePassword
         setEmail("");
         setPhoneNumber("");
         setMailingAddress(emptyAddress);
+        setRequestError("");
     }
 
-    function handleSubmit(event) {
+    //saves the request to the userrequests queue for the administrator to review
+    async function handleSubmit(event) {
         event.preventDefault();
+        const isCaretaker = accountType === "caretaker";
+        try {
+            await api.userRequests.submit({
+                firstName: firstName.trim(),
+                lastName: lastName.trim(),
+                email: email.trim(),
+                phone: phoneNumber.replace(/\D/g, ""),
+                ...(isCaretaker ? {
+                    addressLine1: mailingAddress.addressLine1.trim(),
+                    addressLine2: mailingAddress.addressLine2.trim() || null,
+                    city: mailingAddress.city.trim(),
+                    state: mailingAddress.state,
+                    zipCode: mailingAddress.zipcode.trim(),
+                } : {}),
+                accountType: isCaretaker ? "Caretaker" : "Staff", //values stored in userrequests.AccountType
+                requestType: "Add",
+            });
+        } catch (error) {
+            setRequestError(error.message.includes("Duplicate")
+                ? "A request for this name is already waiting for review."
+                : error.message);
+            return;
+        }
         handleClose();
         setRequestSubmitted(true);
     }
@@ -321,6 +355,7 @@ export const CreateAccountMenu = ({ showCreateAccount = true, showChangePassword
                                 </div>
                             </>
                         )}
+                        {requestError && <p className="field-error full-width" role="alert">{requestError}</p>}
                     </Modal.Body>
                 </form>
                 <Modal.Footer className="request-account-footer">

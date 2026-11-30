@@ -2,87 +2,60 @@ import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import StaffNavigationBar from "../components/StaffNavigationBar";
 import StaffBackButton from "../components/StaffBackButton";
+import LoadState from "../components/LoadState";
+import { api } from "../api";
+import { fullName } from "../api/session";
+import { balanceOf, formatDueDate, isOverdue, nextDueDate, nowLocalISO, paymentTotals, splitDateTime, todayISO } from "../api/records";
+import { useApiData } from "../api/useApiData";
 
-const initialPaymentRecords = [
-	{
-		id: 1,
-		childId: 1,
-		date: "2026-09-01",
-		amount: "850.00",
-		method: "Bank transfer",
-		status: "Paid",
-		notes: "September childcare fees",
-	},
-	{
-		id: 2,
-		childId: 2,
-		date: "2026-09-03",
-		amount: "850.00",
-		method: "Card",
-		status: "Paid",
-		notes: "September childcare fees",
-	},
-	{
-		id: 3,
-		childId: 1,
-		date: "2026-09-10",
-		amount: "45.00",
-		method: "Cash",
-		status: "Pending",
-		notes: "Late pick-up fee",
-	},
-];
+//new bills are due on the last day of the current month by default
+function endOfMonthISO() {
+	const now = new Date();
+	const last = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+	return `${last.getFullYear()}-${String(last.getMonth() + 1).padStart(2, "0")}-${String(last.getDate()).padStart(2, "0")}`;
+}
 
-const children = [
-	{ id: 1, name: "Avery Johnson", dateOfBirth: "2019-03-14", group: "Bluebirds", monthlyDue: 850 },
-	{ id: 2, name: "Jordan Williams", dateOfBirth: "2018-08-02", group: "Bluebirds", monthlyDue: 850 },
-	{ id: 3, name: "Sofia Martinez", dateOfBirth: "2021-11-25", group: "Sunflowers", monthlyDue: 850 },
-];
+//a payment record is a bill: how much is due, how much has been paid, when it is due, and its status
+const emptyForm = () => ({ date: todayISO(), dueDate: endOfMonthISO(), amountDue: "", amountPaid: "0", status: "Pending" });
+//"Overdue" is not a status you pick: it is shown automatically when an unpaid bill is past its due date
+const statuses = ["Pending", "Partial", "Paid"];
 
-const emptyForm = {
-	date: new Date().toISOString().slice(0, 10),
-	amount: "",
-	method: "Bank transfer",
-	status: "Paid",
-	notes: "",
-};
+async function loadPaymentsPage() {
+	const [children, payments] = await Promise.all([api.children.getAll(), api.payments.getAll()]);
+	return {
+		children: children.filter((child) => !child.archivedStatus).map((child) => ({ ...child, id: fullName(child), name: fullName(child) })),
+		payments,
+	};
+}
 
 function StaffPaymentsPage() {
 	const [searchParams] = useSearchParams();
-	const [paymentRecords, setPaymentRecords] = useState(initialPaymentRecords);
-	const requestedChildName = searchParams.get("child");
-	const requestedChild = children.find((child) => child.name === requestedChildName);
-	const [selectedChildId, setSelectedChildId] = useState(requestedChild?.id || children[0].id);
+	const { data, isLoading, error, reload } = useApiData(loadPaymentsPage, []);
+	const children = data?.children ?? [];
+	const [selectedChildId, setSelectedChildId] = useState(searchParams.get("child"));
 	const [form, setForm] = useState(emptyForm);
-	const [editingPaymentId, setEditingPaymentId] = useState(null);
+	const [editingPayment, setEditingPayment] = useState(null);
 	const [message, setMessage] = useState("");
 	const [childSearch, setChildSearch] = useState("");
 	const [isChildPickerOpen, setIsChildPickerOpen] = useState(false);
+	const [isSaving, setIsSaving] = useState(false);
 
-	const selectedChild = children.find((child) => child.id === Number(selectedChildId));
+	const selectedChild = children.find((child) => child.id === selectedChildId) || children[0];
 	const filteredChildren = children.filter((child) => {
 		const searchValue = childSearch.trim().toLowerCase();
 		return !searchValue || child.name.toLowerCase().includes(searchValue);
 	});
-	const childPayments = paymentRecords.filter((payment) => payment.childId === Number(selectedChildId));
-	const totalPaid = childPayments
-		.filter((payment) => payment.status === "Paid")
-		.reduce((total, payment) => total + Number(payment.amount), 0);
-	const pendingDue = childPayments
-		.filter((payment) => payment.status === "Pending" || payment.status === "Overdue")
-		.reduce((total, payment) => total + Number(payment.amount), 0);
-	const balanceDue = Math.max(selectedChild.monthlyDue - totalPaid, 0) + pendingDue;
-	const currentDate = new Date();
-	const dueDate = new Intl.DateTimeFormat("en-US", {
-		month: "long",
-		day: "numeric",
-		year: "numeric",
-	}).format(new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 0));
+	const childPayments = selectedChild ? (data?.payments ?? []).filter((payment) => (
+		payment.childFirstName === selectedChild.firstName && payment.childLastName === selectedChild.lastName
+	)) : [];
+	const { paid: totalPaid, due: balanceDue } = paymentTotals(childPayments);
+	const upcomingDueDate = nextDueDate(childPayments);
+	const overdueCount = childPayments.filter(isOverdue).length;
 
 	function handleChildChange(childId) {
 		setSelectedChildId(childId);
-		setEditingPaymentId(null);
-		setForm(emptyForm);
+		setEditingPayment(null);
+		setForm(emptyForm());
 		setMessage("");
 		setChildSearch("");
 		setIsChildPickerOpen(false);
@@ -93,45 +66,69 @@ function StaffPaymentsPage() {
 		setForm((currentForm) => ({ ...currentForm, [name]: value }));
 	}
 
-	function handleSubmit(event) {
+	async function handleSubmit(event) {
 		event.preventDefault();
-		if (!form.date || !form.amount || Number(form.amount) <= 0) {
-			setMessage("Enter a date and a payment amount greater than zero.");
+		const amountDue = Number(form.amountDue);
+		const amountPaid = Number(form.amountPaid || 0);
+		if (!form.date || !amountDue || amountDue <= 0) {
+			setMessage("Enter a date and an amount due greater than zero.");
+			return;
+		}
+		if (amountPaid < 0 || amountPaid > amountDue) {
+			setMessage("The amount paid must be between $0 and the amount due.");
+			return;
+		}
+		if (form.dueDate && form.dueDate < form.date) {
+			setMessage("The due date can't be before the date billed.");
 			return;
 		}
 
-		if (editingPaymentId !== null) {
-			setPaymentRecords((currentRecords) => currentRecords.map((payment) => (
-				payment.id === editingPaymentId ? { ...payment, ...form, childId: Number(selectedChildId) } : payment
-			)));
-			setMessage(`Payment record for ${selectedChild.name} was updated.`);
-		} else {
-			setPaymentRecords((currentRecords) => [
-				...currentRecords,
-				{ id: Date.now(), childId: Number(selectedChildId), ...form },
-			]);
-			setMessage(`Payment record for ${selectedChild.name} was added.`);
+		const record = {
+			childFirstName: selectedChild.firstName,
+			childLastName: selectedChild.lastName,
+			amountDue,
+			amountPaid,
+			status: form.status,
+			recordedAt: `${form.date}T${splitDateTime(editingPayment?.recordedAt).time || "09:00"}`,
+			//due by the end of the chosen day; left out (no due date) if the field is empty
+			dueDate: form.dueDate ? `${form.dueDate}T23:59` : null,
+		};
+		setIsSaving(true);
+		try {
+			if (editingPayment) {
+				//PaidAt is set the first time money is recorded, and kept after that
+				const paidAt = editingPayment.paidAt ?? (amountPaid > editingPayment.amountPaid ? nowLocalISO() : null);
+				await api.payments.update({ ...record, paymentID: editingPayment.paymentID, paidAt });
+				setMessage(`Payment record for ${selectedChild.name} was updated.`);
+			} else {
+				await api.payments.create(record);
+				setMessage(`Payment record for ${selectedChild.name} was added.`);
+			}
+			setEditingPayment(null);
+			setForm(emptyForm());
+			reload();
+		} catch (saveError) {
+			setMessage(`Could not save the payment record: ${saveError.message}`);
+		} finally {
+			setIsSaving(false);
 		}
-
-		setEditingPaymentId(null);
-		setForm(emptyForm);
 	}
 
 	function handleEdit(payment) {
-		setEditingPaymentId(payment.id);
+		setEditingPayment(payment);
 		setForm({
-			date: payment.date,
-			amount: payment.amount,
-			method: payment.method,
+			date: splitDateTime(payment.recordedAt).date,
+			dueDate: splitDateTime(payment.dueDate).date,
+			amountDue: String(payment.amountDue),
+			amountPaid: String(payment.amountPaid),
 			status: payment.status,
-			notes: payment.notes,
 		});
 		setMessage("");
 	}
 
 	function handleCancelEdit() {
-		setEditingPaymentId(null);
-		setForm(emptyForm);
+		setEditingPayment(null);
+		setForm(emptyForm());
 	}
 
 	return (
@@ -148,6 +145,9 @@ function StaffPaymentsPage() {
 
 			<section className="staff-workspace" aria-label="Child payment records">
 				<section className="staff-attendance-panel" id="payments">
+					<LoadState isLoading={isLoading} error={error} what="payment records" />
+					{!isLoading && !error && !selectedChild && <p className="staff-empty-state">There are no children in the database yet.</p>}
+					{!isLoading && !error && selectedChild && (<>
 					<div className="staff-panel-heading">
 						<div>
 							<p className="eyebrow">Payment records</p>
@@ -183,11 +183,11 @@ function StaffPaymentsPage() {
 									<div role="listbox" aria-label="Children">
 										{filteredChildren.length > 0 ? filteredChildren.map((child) => (
 											<button
-												className={`child-picker-option ${child.id === Number(selectedChildId) ? "selected" : ""}`}
+												className={`child-picker-option ${child.id === selectedChild.id ? "selected" : ""}`}
 												key={child.id}
 												type="button"
 												role="option"
-												aria-selected={child.id === Number(selectedChildId)}
+												aria-selected={child.id === selectedChild.id}
 												onClick={() => handleChildChange(child.id)}
 											>
 															{child.name}
@@ -203,7 +203,8 @@ function StaffPaymentsPage() {
 						<div><span>Child</span><strong>{selectedChild.name}</strong></div>
 						<div><span>Paid total</span><strong>${totalPaid.toFixed(2)}</strong></div>
 						<div><span>Balance due</span><strong>${balanceDue.toFixed(2)}</strong></div>
-						<div><span>Due date</span><strong>{dueDate}</strong></div>
+						<div><span>Next due date</span><strong>{upcomingDueDate ? formatDueDate(upcomingDueDate) : "None"}</strong></div>
+						<div><span>Overdue bills</span><strong className={overdueCount > 0 ? "payment-overdue-text" : ""}>{overdueCount}</strong></div>
 						<div><span>Records</span><strong>{childPayments.length}</strong></div>
 					</div>
 
@@ -214,15 +215,17 @@ function StaffPaymentsPage() {
 							</div>
 							<div className="staff-child-list">
 								{childPayments.length === 0 ? <p className="staff-empty-state staff-payment-empty-state">No payment records for this child.</p> : childPayments.map((payment) => (
-									<article className="staff-child-card payment-record-card" key={payment.id}>
+									<article className="staff-child-card payment-record-card" key={payment.paymentID}>
 										<div>
-											<h3>${Number(payment.amount).toFixed(2)}</h3>
+											<h3>${payment.amountDue.toFixed(2)}</h3>
 											<span className={`staff-child-status ${payment.status === "Paid" ? "present" : ""}`}>{payment.status}</span>
+											{isOverdue(payment) && <span className="staff-child-status overdue">Overdue</span>}
 										</div>
 										<div className="staff-request-details">
-											<p><strong>Date:</strong> {payment.date}</p>
-											<p><strong>Method:</strong> {payment.method}</p>
-											{payment.notes && <p><strong>Notes:</strong> {payment.notes}</p>}
+											<p><strong>Billed:</strong> {splitDateTime(payment.recordedAt).date}</p>
+											<p><strong>Due:</strong> {formatDueDate(payment.dueDate)}</p>
+											<p><strong>Paid:</strong> ${payment.amountPaid.toFixed(2)}{payment.paidAt && ` (last payment ${splitDateTime(payment.paidAt).date})`}</p>
+											<p><strong>Remaining:</strong> ${balanceOf(payment).toFixed(2)}</p>
 										</div>
 										<button className="deny-button" type="button" onClick={() => handleEdit(payment)}>Update record</button>
 									</article>
@@ -232,21 +235,22 @@ function StaffPaymentsPage() {
 
 						<form className="staff-payment-form" onSubmit={handleSubmit}>
 							<div className="staff-panel-heading">
-								<div><p className="eyebrow">{editingPaymentId === null ? "Add record" : "Update record"}</p><h2>{editingPaymentId === null ? "New payment" : "Edit payment"}</h2></div>
+								<div><p className="eyebrow">{editingPayment ? "Update record" : "Add record"}</p><h2>{editingPayment ? "Edit payment" : "New payment"}</h2></div>
 							</div>
 							<div className="staff-form-grid">
-								<label className="staff-form-field"><span>Date</span><input name="date" type="date" value={form.date} onChange={handleFormChange} required /></label>
-								<label className="staff-form-field"><span>Amount</span><input name="amount" type="number" min="0.01" step="0.01" value={form.amount} onChange={handleFormChange} placeholder="0.00" required /></label>
-								<label className="staff-form-field"><span>Payment method</span><select name="method" value={form.method} onChange={handleFormChange}><option>Bank transfer</option><option>Card</option><option>Cash</option><option>Check</option><option>Direct debit</option></select></label>
-								<label className="staff-form-field"><span>Status</span><select name="status" value={form.status} onChange={handleFormChange}><option>Paid</option><option>Pending</option><option>Overdue</option></select></label>
-								<label className="staff-form-field full-width"><span>Notes</span><textarea name="notes" value={form.notes} onChange={handleFormChange} placeholder="Optional payment details" /></label>
+								<label className="staff-form-field"><span>Date billed</span><input name="date" type="date" value={form.date} onChange={handleFormChange} required /></label>
+								<label className="staff-form-field"><span>Due date</span><input name="dueDate" type="date" min={form.date} value={form.dueDate} onChange={handleFormChange} /></label>
+								<label className="staff-form-field"><span>Amount due</span><input name="amountDue" type="number" min="0.01" step="0.01" value={form.amountDue} onChange={handleFormChange} placeholder="0.00" required /></label>
+								<label className="staff-form-field"><span>Amount paid</span><input name="amountPaid" type="number" min="0" step="0.01" value={form.amountPaid} onChange={handleFormChange} placeholder="0.00" /></label>
+								<label className="staff-form-field"><span>Status</span><select name="status" value={form.status} onChange={handleFormChange}>{statuses.map((status) => <option key={status}>{status}</option>)}</select></label>
 							</div>
 							<div className="staff-attendance-actions">
-								<button className="approve-button" type="submit">{editingPaymentId === null ? "Add payment" : "Save changes"}</button>
-								{editingPaymentId !== null && <button className="deny-button" type="button" onClick={handleCancelEdit}>Cancel</button>}
+								<button className="approve-button" type="submit" disabled={isSaving}>{editingPayment ? "Save changes" : "Add payment"}</button>
+								{editingPayment && <button className="deny-button" type="button" onClick={handleCancelEdit}>Cancel</button>}
 							</div>
 						</form>
 					</div>
+					</>)}
 				</section>
 			</section>
 		</main>

@@ -201,10 +201,11 @@ CREATE TABLE `paymentrecords` (
   `Status` varchar(20) NOT NULL DEFAULT 'Pending',
   `RecordedAt` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `PaidAt` datetime DEFAULT NULL,
+  `DueDate` datetime DEFAULT NULL,
   PRIMARY KEY (`PaymentID`),
   KEY `idx_payment_child` (`ChildFirstName`,`ChildLastName`),
   CONSTRAINT `fk_payment_child` FOREIGN KEY (`ChildFirstName`, `ChildLastName`) REFERENCES `childrecords` (`FirstName`, `LastName`)
-) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --

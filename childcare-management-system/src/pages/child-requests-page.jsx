@@ -2,13 +2,25 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import CaretakerNavigationBar from "../components/CaretakerNavigationBar";
 import MedicationList from "../components/MedicationList";
+import { api } from "../api";
+import { getSessionUser } from "../api/session";
+import { serializeMedications } from "../api/records";
+import { getGroupForChild } from "../data/child-groups";
 
 function ChildRequestsPage() {
 	const navigate = useNavigate();
-	const caretakerName = sessionStorage.getItem("caretakerDisplayName") || "Jane Doe";
+	const user = getSessionUser();
+	const caretakerName = user?.displayName ?? "Not logged in";
 	const [submitted, setSubmitted] = useState(false);
 	const [showConfirmation, setShowConfirmation] = useState(false);
 	const [medications, setMedications] = useState([]);
+	const [child, setChild] = useState({ firstName: "", lastName: "", dateOfBirth: "" });
+	const [submitError, setSubmitError] = useState("");
+
+	function updateChildField(event) {
+		const { name, value } = event.target;
+		setChild((current) => ({ ...current, [name]: value }));
+	}
 
 	function addMedication() {
 		setMedications((current) => [...current, { id: crypto.randomUUID(), name: "", dosage: "", directions: "", notes: "" }]);
@@ -24,10 +36,35 @@ function ChildRequestsPage() {
 
 	function handleSubmit(event) {
 		event.preventDefault();
+		setSubmitError("");
 		setShowConfirmation(true);
 	}
 
-	function confirmRequest() {
+	//adds an "Add" request to the queue for staff to review; the logged-in caretaker is the primary caretaker
+	async function confirmRequest() {
+		if (!user?.firstName) {
+			setSubmitError("Log in as a caretaker to request a child profile.");
+			setShowConfirmation(false);
+			return;
+		}
+		try {
+			await api.childRequests.submit({
+				firstName: child.firstName.trim(),
+				lastName: child.lastName.trim(),
+				dateOfBirth: child.dateOfBirth,
+				primaryCaretakerFirstName: user.firstName,
+				primaryCaretakerLastName: user.lastName,
+				medicationInfo: serializeMedications(medications),
+				group: getGroupForChild(child.dateOfBirth),
+				requestType: "Add",
+			});
+		} catch (error) {
+			setSubmitError(error.message.includes("Duplicate")
+				? `A request for ${child.firstName.trim()} ${child.lastName.trim()} is already waiting for staff review.`
+				: error.message);
+			setShowConfirmation(false);
+			return;
+		}
 		setShowConfirmation(false);
 		setSubmitted(true);
 	}
@@ -58,15 +95,15 @@ function ChildRequestsPage() {
 						<div className="staff-form-grid">
 							<label className="staff-form-field">
 								<span>Child first name</span>
-								<input name="firstName" type="text" required />
+								<input name="firstName" type="text" value={child.firstName} onChange={updateChildField} maxLength={50} required />
 							</label>
 							<label className="staff-form-field">
 								<span>Child last name</span>
-								<input name="lastName" type="text" required />
+								<input name="lastName" type="text" value={child.lastName} onChange={updateChildField} maxLength={50} required />
 							</label>
 							<label className="staff-form-field full-width">
 								<span>Date of birth</span>
-								<input name="dateOfBirth" type="date" required />
+								<input name="dateOfBirth" type="date" value={child.dateOfBirth} onChange={updateChildField} max={new Date().toISOString().slice(0, 10)} required />
 							</label>
 							<fieldset className="medication-editor full-width">
 								<legend className="child-medications-heading">
@@ -87,7 +124,7 @@ function ChildRequestsPage() {
 											<div className="medication-editor-fields">
 												<label className="staff-form-field full-width">
 													<span>Medication name</span>
-													<input type="text" value={medication.name} onChange={(event) => updateMedication(medication.id, "name", event.target.value)} placeholder="e.g. Albuterol inhaler" required />
+													<input type="text" value={medication.name} onChange={(event) => updateMedication(medication.id, "name", event.target.value)} placeholder="e.g. Albuterol inhaler" maxLength={50} required />
 												</label>
 												<label className="staff-form-field">
 													<span>Dosage</span>
@@ -116,6 +153,7 @@ function ChildRequestsPage() {
 								<small className="locked-caretaker-help">The account submitting this request is automatically assigned as the primary caretaker and cannot be changed here.</small>
 							</div>
 						</div>
+						{submitError && <p className="field-error" role="alert">{submitError}</p>}
 						<button className="approve-button" type="submit">Submit child profile request</button>
 					</form>
 				)}

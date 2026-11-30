@@ -2,58 +2,37 @@ import { useState } from "react";
 import StaffNavigationBar from "../components/StaffNavigationBar";
 import StaffBackButton from "../components/StaffBackButton";
 import MedicationList from "../components/MedicationList";
-
-const initialAdmissionRequests = [
-	{
-		id: 1,
-		childFirstName: "Avery",
-		childLastName: "Johnson",
-		primaryCaretakerFirstName: "Maria",
-		primaryCaretakerLastName: "Johnson",
-		dateOfBirth: "2021-04-15",
-		medications: [],
-		group: "Bluebirds",
-		otherCaretakers: ["David Johnson", "Sofia Johnson"],
-		status: "Pending review",
-	},
-	{
-		id: 2,
-		childFirstName: "Jordan",
-		childLastName: "Williams",
-		primaryCaretakerFirstName: "Tanya",
-		primaryCaretakerLastName: "Williams",
-		dateOfBirth: "2020-11-09",
-		medications: [{
-			id: "cetirizine",
-			name: "Cetirizine",
-			dosage: "As prescribed",
-			directions: "Once daily",
-			notes: "",
-		}],
-		group: "Bluebirds",
-		otherCaretakers: ["Marcus Williams"],
-		status: "Pending review",
-	},
-];
+import LoadState from "../components/LoadState";
+import { api } from "../api";
+import { fullName } from "../api/session";
+import { parseMedicationInfo } from "../api/records";
+import { useApiData } from "../api/useApiData";
+import { formatChildGroup } from "../data/child-groups";
 
 function StaffAdmittanceReviewPage() {
-	const [admissionRequests, setAdmissionRequests] = useState(initialAdmissionRequests);
+	//"Add" child requests waiting in the queue, oldest first
+	const { data, isLoading, error, reload } = useApiData(() => api.childRequests.getQueue("Add"), []);
+	const admissionRequests = (data ?? []).map((request) => ({
+		...request,
+		id: fullName(request),
+		medications: parseMedicationInfo(request.medicationInfo),
+	}));
 	const [queueMessage, setQueueMessage] = useState("");
+	const [busyRequestId, setBusyRequestId] = useState(null);
 
-	function handleDenyRequest(requestId) {
-		const deniedRequest = admissionRequests.find((currentRequest) => currentRequest.id === requestId);
-		if (!deniedRequest) return;
-
-		setAdmissionRequests((currentRequests) => currentRequests.filter((currentRequest) => currentRequest.id !== requestId));
-		setQueueMessage(`${deniedRequest.childFirstName} ${deniedRequest.childLastName} was denied.`);
-	}
-
-	function handleAcceptRequest(requestId) {
-		const acceptedRequest = admissionRequests.find((currentRequest) => currentRequest.id === requestId);
-		if (!acceptedRequest) return;
-
-		setAdmissionRequests((currentRequests) => currentRequests.filter((currentRequest) => currentRequest.id !== requestId));
-		setQueueMessage(`${acceptedRequest.childFirstName} ${acceptedRequest.childLastName} was accepted for admission.`);
+	//accept creates the child record (with medications); deny deletes the request
+	async function decide(request, accept) {
+		setBusyRequestId(request.id);
+		try {
+			if (accept) await api.childRequests.approve(request.firstName, request.lastName);
+			else await api.childRequests.reject(request.firstName, request.lastName);
+			setQueueMessage(`${request.id} was ${accept ? "accepted for admission" : "denied"}.`);
+			reload();
+		} catch (decisionError) {
+			setQueueMessage(`Could not ${accept ? "accept" : "deny"} ${request.id}: ${decisionError.message}`);
+		} finally {
+			setBusyRequestId(null);
+		}
 	}
 
 	return (
@@ -78,28 +57,29 @@ function StaffAdmittanceReviewPage() {
 						<span className="queue-count">{admissionRequests.length}</span>
 					</div>
 					<div className="staff-child-list">
-						{admissionRequests.length === 0 ? (
+						<LoadState isLoading={isLoading} error={error} what="admittance requests" />
+						{!isLoading && !error && (admissionRequests.length === 0 ? (
 							<p className="staff-empty-state">There are no pending requests to review.</p>
 						) : (
 							admissionRequests.map((request) => (
 								<article className="staff-child-card" key={request.id}>
 									<div>
-										<h3>{request.childFirstName} {request.childLastName}</h3>
-										<span className="staff-child-status">{request.status}</span>
+										<h3>{request.firstName} {request.lastName}</h3>
+										<span className="staff-child-status">Pending review</span>
 									</div>
 									<div className="staff-request-details">
 										<p><strong>Primary caretaker:</strong> {request.primaryCaretakerFirstName} {request.primaryCaretakerLastName}</p>
 										<p><strong>Date of birth:</strong> {request.dateOfBirth}</p>
-										<p><strong>Other caretakers:</strong> {request.otherCaretakers.length ? request.otherCaretakers.join(", ") : "None listed"}</p>
+										<p><strong>Group:</strong> {formatChildGroup(request)}</p>
 										<MedicationList medications={request.medications} compact />
 									</div>
 									<div className="staff-attendance-actions">
-										<button className="approve-button" type="button" onClick={() => handleAcceptRequest(request.id)}>Accept</button>
-										<button className="deny-button" type="button" onClick={() => handleDenyRequest(request.id)}>Deny</button>
+										<button className="approve-button" type="button" disabled={busyRequestId === request.id} onClick={() => decide(request, true)}>Accept</button>
+										<button className="deny-button" type="button" disabled={busyRequestId === request.id} onClick={() => decide(request, false)}>Deny</button>
 									</div>
 								</article>
 							))
-						)}
+						))}
 					</div>
 				</section>
 			</section>
