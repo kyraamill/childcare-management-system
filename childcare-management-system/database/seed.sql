@@ -90,12 +90,12 @@ UNLOCK TABLES;
 
 LOCK TABLES `logincredentials` WRITE;
 /*!40000 ALTER TABLE `logincredentials` DISABLE KEYS */;
-INSERT INTO `logincredentials` (`Username`, `Email`, `Password`, `Role`) VALUES ('Admin12','Admin@gmail.com','Admin1234','Admin');
-INSERT INTO `logincredentials` (`Username`, `Email`, `Password`, `Role`) VALUES ('JaneD03','Jane.Doe@gmail.com','Care1234','Caretaker');
-INSERT INTO `logincredentials` (`Username`, `Email`, `Password`, `Role`) VALUES ('JohnD03','John.Doe@yahoo.com','Staff1234','Staff');
-INSERT INTO `logincredentials` (`Username`, `Email`, `Password`, `Role`) VALUES ('MarkP01','Mark.Perez@gmail.com','Care5678','Caretaker');
-INSERT INTO `logincredentials` (`Username`, `Email`, `Password`, `Role`) VALUES ('SaraK09','Sara.Kim@gmail.com','Staff5678','Staff');
-INSERT INTO `logincredentials` (`Username`, `Email`, `Password`, `Role`) VALUES ('Staff12','Staff@gmail.com','Staff1234','Staff');
+INSERT INTO `logincredentials` (`Username`, `Email`, `Password`, `Role`) VALUES ('Admin12','Admin@gmail.com','120000:Bic4P8pQuPazfMlRtFPsHg==:cpvF8teyyiKtKkMhQrdkWq6TmpZCo0BcM+rY5Dd10yc=','Admin');
+INSERT INTO `logincredentials` (`Username`, `Email`, `Password`, `Role`) VALUES ('JaneD03','Jane.Doe@gmail.com','120000:9IMynQdW6c6IS6urvEiK+w==:t9vzfhoq3YDDBG8oxxoi7ZTEF14rFROwJDc2KnPTXow=','Caretaker');
+INSERT INTO `logincredentials` (`Username`, `Email`, `Password`, `Role`) VALUES ('JohnD03','John.Doe@yahoo.com','120000:XILn45LAk73RYxI0YrzulQ==:ASygjkAhSTLMzYMRzufX3ECEuf5G2v9o80E+2D/peAk=','Staff');
+INSERT INTO `logincredentials` (`Username`, `Email`, `Password`, `Role`) VALUES ('MarkP01','Mark.Perez@gmail.com','120000:0uc+L+oBV0dRug2NEf32RQ==:m2NkOyFRyKYWZQuRJek7RRaIoUDvrmBG0smM/amuB1w=','Caretaker');
+INSERT INTO `logincredentials` (`Username`, `Email`, `Password`, `Role`) VALUES ('SaraK09','Sara.Kim@gmail.com','120000:qqusZ9U23HnvRYbbi3EvBg==:LLTUAp492TFex48Gg98T3FVOL0SQ8Hb2GaxGW74I9h0=','Staff');
+INSERT INTO `logincredentials` (`Username`, `Email`, `Password`, `Role`) VALUES ('Staff12','Staff@gmail.com','120000:vsmIawJgx8RZ1VFySB0+iQ==:VXgjqpP9m2sIy/bhVpirrip/Q2zDF8FfBseQwtF5HFI=','Staff');
 /*!40000 ALTER TABLE `logincredentials` ENABLE KEYS */;
 UNLOCK TABLES;
 

@@ -4,6 +4,7 @@ React Web Application (working on backend integration to frontend)
 `npm install`
 
 make sure to cd to the project root (not the repo) before running:
+`java -cp "out;lib/*" childmanagement.ApiServer`
 `npm run dev`
 
 ## Database Connection
