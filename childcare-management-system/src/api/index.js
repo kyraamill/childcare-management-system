@@ -120,8 +120,9 @@ export const api = {
 		 */
 		submit: (userRequest) => post("/api/user-requests", userRequest),
 		takeNext: (type) => post("/api/user-requests/next", { type }),
-		/** @returns {Promise<{username, password} | {ok: true}>} username/password when a new login was created */
+		/** @returns {Promise<{username?, password?, emailSent?: boolean, emailError?: string}>} */
 		approve: (firstName, lastName) => post("/api/user-requests/approve", { firstName, lastName }),
+		/** @returns {Promise<{ok?: boolean, emailSent?: boolean, emailError?: string}>} */
 		reject: (firstName, lastName) => post("/api/user-requests/reject", { firstName, lastName }),
 	},
 

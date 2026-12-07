@@ -1,5 +1,5 @@
-# Email (SMTP) settings for the Java backend. Logging in emails a verification code to the
-# address on the user's account, using these settings.
+# Email (SMTP) settings for the Java backend. Login verification codes and account-request
+# decision notifications use these settings.
 # Copy this file to mail.properties (same folder) and fill in your own values.
 # mail.properties is in .gitignore, so your password is never committed.
 #

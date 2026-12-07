@@ -317,15 +317,30 @@ public class ApiServer {
             return ok();
         });
         post("/api/user-requests/next", ADMIN, req -> app.retrieveNextUserRequest(req.str("type")));
-        // Returns {username, password} when a new login was created, otherwise {ok: true}.
+        // Add-account decisions also email the requestor; the response reports delivery status.
         post("/api/user-requests/approve", ADMIN, req -> {
-            Map<String, String> newLogin = app.approveUserRequest(req.str("firstName"), req.str("lastName"));
-            if (newLogin == null) logOutPerson(req.str("firstName"), req.str("lastName")); // a removal was approved
-            return newLogin != null ? newLogin : ok();
+            String firstName = req.str("firstName");
+            String lastName = req.str("lastName");
+            UserRequest userRequest = app.retrieveUserRequestForDecision(firstName, lastName);
+            Map<String, String> newLogin = app.approveUserRequest(firstName, lastName);
+            if (userRequest != null && UserRequest.REMOVE.equals(userRequest.getRequestType())) {
+                logOutPerson(firstName, lastName);
+            }
+            if (userRequest == null || !UserRequest.ADD.equals(userRequest.getRequestType())) {
+                return newLogin != null ? newLogin : ok();
+            }
+            Map<String, Object> result = new LinkedHashMap<>();
+            if (newLogin != null) result.putAll(newLogin);
+            result.putAll(sendAccountDecisionEmail(userRequest, true, newLogin));
+            return result;
         });
         post("/api/user-requests/reject", ADMIN, req -> {
-            app.rejectUserRequest(req.str("firstName"), req.str("lastName"));
-            return ok();
+            String firstName = req.str("firstName");
+            String lastName = req.str("lastName");
+            UserRequest userRequest = app.retrieveUserRequestForDecision(firstName, lastName);
+            app.rejectUserRequest(firstName, lastName);
+            if (userRequest == null || !UserRequest.ADD.equals(userRequest.getRequestType())) return ok();
+            return sendAccountDecisionEmail(userRequest, false, null);
         });
 
         // ---------------- attendance ----------------
@@ -507,6 +522,39 @@ public class ApiServer {
             System.err.println("Could not send verification email: " + e.getMessage());
             throw new IllegalStateException("The verification email couldn't be sent. Please try again later.");
         }
+    }
+
+    /** Sends an account-application decision email and reports failures without hiding the decision. */
+    private static Map<String, Object> sendAccountDecisionEmail(
+            UserRequest request, boolean approved, Map<String, String> newLogin) {
+        Map<String, Object> result = new LinkedHashMap<>();
+        String decision = approved ? "approved" : "denied";
+        String subject = "Your Smart Children account request was " + decision;
+        String body = "Hello " + request.getFirstName() + ",\n\n"
+                + "Your request for a Smart Children account was " + decision + ".\n";
+        if (approved && newLogin != null) {
+            body += "\nYour login details are:\n"
+                    + "Username: " + newLogin.get("username") + "\n"
+                    + "Temporary password: " + newLogin.get("password") + "\n\n"
+                    + "Please sign in and change your temporary password.\n";
+        } else if (!approved) {
+            body += "\nIf you have questions, please contact the Smart Children administrator.\n";
+        }
+        body += "\nSmart Children\n";
+
+        try {
+            EmailSender.send(request.getEmail(), subject, body);
+            result.put("emailSent", true);
+        } catch (IllegalStateException | IllegalArgumentException e) {
+            System.err.println("Could not send account decision email: " + e.getMessage());
+            result.put("emailSent", false);
+            result.put("emailError", e.getMessage());
+        } catch (IOException e) {
+            System.err.println("Could not send account decision email: " + e.getMessage());
+            result.put("emailSent", false);
+            result.put("emailError", "The notification email couldn't be sent. Check the server's SMTP settings.");
+        }
+        return result;
     }
 
     /** {first, last} from the staff or caretaker record, or {null, null} (e.g. for the administrator). */

@@ -323,6 +323,12 @@ public class ChildManagementMain {
         return request;
     }
 
+    /** Returns the request being reviewed, including requests already taken off the queue. */
+    public UserRequest retrieveUserRequestForDecision(String firstName, String lastName) {
+        UserRequest request = reviewingUserRequests.get(key(firstName, lastName));
+        return request != null ? request : dbUserRequests.retrieveUserRequest(firstName, lastName);
+    }
+
     public Collection<Attendance> retrieveAllAttendance() {
         return dbAttendance.retrieveAllAttendance();
     }
@@ -398,8 +404,9 @@ public class ChildManagementMain {
 
     /** Rejects (deletes) the waiting user request for this person. */
     public void rejectUserRequest(String firstName, String lastName) {
-        reviewingUserRequests.remove(key(firstName, lastName));
-        if (dbUserRequests.retrieveUserRequest(firstName, lastName) == null) {
+        UserRequest request = reviewingUserRequests.remove(key(firstName, lastName));
+        if (request == null) request = dbUserRequests.retrieveUserRequest(firstName, lastName);
+        if (request == null) {
             throw notFound("User request", firstName, lastName);
         }
         dbUserRequests.deleteUserRequest(firstName, lastName);

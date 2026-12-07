@@ -38,14 +38,21 @@ function AddRequestPage() {
 		try {
 			if (decision === "approved") {
 				const result = await api.userRequests.approve(request.firstName, request.lastName);
-				if (result?.username) setNewLogin({ ...result, name: request.id, email: request.email });
+				setDecisionMessage(result?.emailSent
+					? `${request.firstName} ${request.lastName}'s request was approved. An email was sent to ${request.email}.`
+					: `${request.firstName} ${request.lastName}'s request was approved, but the notification email could not be sent: ${result?.emailError || "check the server's SMTP settings."}`);
+				if (result?.username) {
+					setNewLogin({ ...result, name: request.id, email: request.email });
+				}
 			} else {
-				await api.userRequests.reject(request.firstName, request.lastName);
+				const result = await api.userRequests.reject(request.firstName, request.lastName);
+				setDecisionMessage(result?.emailSent
+					? `${request.firstName} ${request.lastName}'s request was denied. An email was sent to ${request.email}.`
+					: `${request.firstName} ${request.lastName}'s request was denied, but the notification email could not be sent: ${result?.emailError || "check the server's SMTP settings."}`);
 			}
 			const requestIndex = requests.findIndex((currentRequest) => currentRequest.id === request.id);
 			const nextRequest = requests[requestIndex + 1] || requests[requestIndex - 1];
 			setSelectedRequestId(nextRequest?.id ?? null);
-			setDecisionMessage(`${request.firstName} ${request.lastName}'s request was ${decision}.`);
 			reload();
 		} catch (decisionError) {
 			setDecisionMessage(`Could not update ${request.firstName} ${request.lastName}'s request: ${decisionError.message}`);
@@ -147,7 +154,9 @@ function AddRequestPage() {
 						<button className="decision-dialog-close" type="button" aria-label="Close new account details" onClick={() => setNewLogin(null)}>X</button>
 						<p className="eyebrow">Account created</p>
 						<h2 id="new-login-title">Login details for {newLogin.name}</h2>
-						<p>Send these to {newLogin.email}. The password is only shown once; it is stored encrypted and can&apos;t be viewed again.</p>
+						<p>{newLogin.emailSent
+							? `An email with these login details was sent to ${newLogin.email}.`
+							: `The notification email could not be sent: ${newLogin.emailError || "check the server's SMTP settings."} The password is shown here once and can&apos;t be viewed again.`}</p>
 						<dl className="request-details">
 							<div><dt>Username</dt><dd>{newLogin.username}</dd></div>
 							<div><dt>Temporary password</dt><dd>{newLogin.password}</dd></div>
