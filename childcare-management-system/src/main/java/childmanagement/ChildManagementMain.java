@@ -116,8 +116,8 @@ public class ChildManagementMain {
         if (credential == null || !PasswordHasher.verify(oldPassword, credential.getHashPassword())) {
             throw new IllegalArgumentException("The old password is incorrect.");
         }
-        if (newPassword == null || newPassword.length() < 6) {
-            throw new IllegalArgumentException("The new password must be at least 6 characters.");
+        if (newPassword == null || !newPassword.matches("(?s)(?=.*[A-Z])(?=.*[a-z])(?=.*[0-9]).{6,}")) {
+            throw new IllegalArgumentException("The new password must be at least 6 characters and include an uppercase letter, a lowercase letter, and a number.");
         }
         credential.changePassword(PasswordHasher.hash(newPassword));
         dbLogin.updateLoginCredential(credential);

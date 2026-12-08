@@ -21,6 +21,11 @@ export function ChangePasswordDialog({ show, onClose }) {
     //the backend checks the old password and saves the new one (hashed)
     async function handleSubmit(event) {
         event.preventDefault();
+        if (newPassword.length < 6 || !/[A-Z]/.test(newPassword)
+            || !/[a-z]/.test(newPassword) || !/\d/.test(newPassword)) {
+            setPasswordError("New password must be at least 6 characters and include an uppercase letter, a lowercase letter, and a number.");
+            return;
+        }
         if (newPassword !== confirmPassword) {
             setPasswordError("New password and confirmation must match.");
             return;
@@ -69,8 +74,12 @@ export function ChangePasswordDialog({ show, onClose }) {
                                 setPasswordError("");
                             }}
                             autoComplete="new-password"
+                            minLength={6}
+                            aria-invalid={Boolean(passwordError)}
+                            aria-describedby={passwordError ? "password-error" : "new-password-requirements"}
                             required
                         />
+                        <p id="new-password-requirements">At least 6 characters, including an uppercase letter, a lowercase letter, and a number.</p>
 
                         <label htmlFor="confirm-password">Confirm new password</label>
                         <input
