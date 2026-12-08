@@ -66,6 +66,8 @@ export const api = {
 		archive: (firstName, lastName) => post("/api/primary-caretakers/archive", { firstName, lastName }),
 		/** @param {{firstName, lastName, email, phone, addressLine1, addressLine2?, city, state, zipcode}} contact */
 		update: (contact) => post("/api/primary-caretakers/update", contact),
+		/** {firstName, lastName} of primary caretakers with an account (not you) who can be added as a secondary caretaker. */
+		getLinkable: () => request("/api/primary-caretakers/linkable"),
 	},
 
 	secondaryCaretakers: {
@@ -80,6 +82,11 @@ export const api = {
 		 * @param {{childFirstName, childLastName, firstName, lastName, email, phone, addressLine1, addressLine2?, city, state, zipcode}} caretaker
 		 */
 		addToChild: (caretaker) => post("/api/assignments/add-caretaker", caretaker),
+		/**
+		 * Authorizes an existing primary caretaker for the child; their details come from their account.
+		 * @param {{childFirstName, childLastName, caretakerFirstName, caretakerLastName}} assignment
+		 */
+		addPrimaryToChild: (assignment) => post("/api/assignments/add-primary-caretaker", assignment),
 		unassign: (assignment) => post("/api/assignments/remove", assignment),
 	},
 

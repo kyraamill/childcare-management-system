@@ -257,6 +257,17 @@ public class ApiServer {
                             req.str("city"), req.str("state"), req.str("zipcode")));
             return ok();
         });
+        // Primary caretakers with an account that can be picked as a secondary caretaker (names only).
+        get("/api/primary-caretakers/linkable", STAFF_OR_CARETAKER, req -> req.isCaretaker()
+                ? app.retrieveLinkablePrimaryCaretakers(req.session().firstName, req.session().lastName)
+                : app.retrieveLinkablePrimaryCaretakers(null, null));
+        // Authorizes an existing primary caretaker for the child, using the details on their account.
+        post("/api/assignments/add-primary-caretaker", STAFF_OR_CARETAKER, req -> {
+            requireChildAccess(req, req.str("childFirstName"), req.str("childLastName"));
+            app.addPrimaryCaretakerToChild(req.str("childFirstName"), req.str("childLastName"),
+                    req.str("caretakerFirstName"), req.str("caretakerLastName"));
+            return ok();
+        });
         post("/api/assignments/remove", STAFF_OR_CARETAKER, req -> {
             requireChildAccess(req, req.str("childFirstName"), req.str("childLastName"));
             app.removeSecondaryCaretaker(req.str("childFirstName"), req.str("childLastName"),
