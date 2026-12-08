@@ -8,9 +8,11 @@ import { loadAllChildren } from "../api/records";
 import { useApiData } from "../api/useApiData";
 
 function StaffChildSearch() {
+	const childrenPerPage = 10;
 	const navigate = useNavigate();
 	const [searchTerm, setSearchTerm] = useState("");
 	const [selectedChild, setSelectedChild] = useState(null);
+	const [currentPage, setCurrentPage] = useState(0);
 	//every child in the database (archived ones show status "Archived"), with today's attendance status
 	const { data, isLoading, error } = useApiData(() => loadAllChildren({ includeArchived: true }), []);
 	const childRecords = data?.children ?? [];
@@ -28,11 +30,20 @@ function StaffChildSearch() {
 	function handleSearchChange(event) {
 		const nextSearchTerm = event.target.value;
 		setSearchTerm(nextSearchTerm);
+		setCurrentPage(0);
 
 		if (!nextSearchTerm.trim()) {
 			setSelectedChild(null);
 		}
 	}
+
+	const pageCount = Math.ceil(matchingChildren.length / childrenPerPage);
+	const visibleChildren = matchingChildren.slice(
+		currentPage * childrenPerPage,
+		(currentPage + 1) * childrenPerPage,
+	);
+	const firstVisibleChild = currentPage * childrenPerPage + 1;
+	const lastVisibleChild = Math.min((currentPage + 1) * childrenPerPage, matchingChildren.length);
 
 	return (
 		<main className="users-page users-page--staff">
@@ -68,7 +79,7 @@ function StaffChildSearch() {
 
 					<div className="user-list" role="listbox" aria-label="Matching children">
 						<LoadState isLoading={isLoading} error={error} what="children" />
-						{!isLoading && !error && (matchingChildren.length > 0 ? matchingChildren.map((child) => (
+						{!isLoading && !error && (matchingChildren.length > 0 ? visibleChildren.map((child) => (
 							<button
 								className={`user-list-item ${selectedChild?.id === child.id ? "selected" : ""}`}
 								key={child.id}
@@ -84,6 +95,31 @@ function StaffChildSearch() {
 							</button>
 						)) : <p className="empty-queue">No children match your search.</p>)}
 					</div>
+					{!isLoading && !error && pageCount > 1 && (
+						<nav className="user-list-pagination" aria-label="Child search result pages">
+							<button
+								className="user-list-page-button"
+								type="button"
+								onClick={() => setCurrentPage((page) => page - 1)}
+								disabled={currentPage === 0}
+								aria-label="Show previous children"
+							>
+								← Previous
+							</button>
+							<span aria-live="polite">
+								Showing {firstVisibleChild}–{lastVisibleChild} of {matchingChildren.length}
+							</span>
+							<button
+								className="user-list-page-button"
+								type="button"
+								onClick={() => setCurrentPage((page) => page + 1)}
+								disabled={currentPage >= pageCount - 1}
+								aria-label="Show more children"
+							>
+								Next →
+							</button>
+						</nav>
+					)}
 				</div>
 
 				<div className="user-details-panel">

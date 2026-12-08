@@ -25,10 +25,19 @@ function CaretakerAttendancePage() {
 	const primaryChildren = data?.children ?? [];
 	const [selectedChildId, setSelectedChildId] = useState(searchParams.get("child"));
 	const [selectedDate, setSelectedDate] = useState("");
+	const [historyPage, setHistoryPage] = useState(0);
 	const selectedChild = primaryChildren.find((child) => child.id === selectedChildId) || primaryChildren[0];
 	const childRecords = selectedChild ? (data?.events ?? []).filter((record) => (
 		record.childName === selectedChild.name && (!selectedDate || record.date === selectedDate)
 	)) : [];
+	const recordsPerPage = 10;
+	const historyPageCount = Math.ceil(childRecords.length / recordsPerPage);
+	const visibleRecords = childRecords.slice(
+		historyPage * recordsPerPage,
+		(historyPage + 1) * recordsPerPage,
+	);
+	const firstVisibleRecord = historyPage * recordsPerPage + 1;
+	const lastVisibleRecord = Math.min((historyPage + 1) * recordsPerPage, childRecords.length);
 
 	if (isLoading || error) {
 		return (
@@ -68,7 +77,7 @@ function CaretakerAttendancePage() {
 					</div>
 					<div className="caretaker-child-selector" role="list" aria-label="Primary caretaker children">
 						{primaryChildren.map((child) => (
-							<button className={`caretaker-child-option ${child.id === selectedChild.id ? "selected" : ""}`} key={child.id} type="button" onClick={() => setSelectedChildId(child.id)}>
+							<button className={`caretaker-child-option ${child.id === selectedChild.id ? "selected" : ""}`} key={child.id} type="button" onClick={() => { setSelectedChildId(child.id); setHistoryPage(0); }}>
 								<strong>{child.name}</strong><span>{child.group}</span>
 							</button>
 						))}
@@ -79,11 +88,11 @@ function CaretakerAttendancePage() {
 					<p className="eyebrow">Attendance history</p>
 					<h2>{selectedChild.name}&apos;s attendance</h2>
 					<div className="attendance-date-filter">
-						<label className="staff-form-field" htmlFor="attendance-date-filter"><span>Filter by day</span><input id="attendance-date-filter" type="date" value={selectedDate} onChange={(event) => setSelectedDate(event.target.value)} /></label>
-						{selectedDate && <button className="deny-button" type="button" onClick={() => setSelectedDate("")}>Show all days</button>}
+						<label className="staff-form-field" htmlFor="attendance-date-filter"><span>Filter by day</span><input id="attendance-date-filter" type="date" value={selectedDate} onChange={(event) => { setSelectedDate(event.target.value); setHistoryPage(0); }} /></label>
+						{selectedDate && <button className="deny-button" type="button" onClick={() => { setSelectedDate(""); setHistoryPage(0); }}>Show all days</button>}
 					</div>
 					<div className="caretaker-payment-records">
-						{childRecords.length > 0 ? childRecords.map((record) => (
+						{childRecords.length > 0 ? visibleRecords.map((record) => (
 							<article className="caretaker-payment-record" key={record.id}>
 								<div><strong>{record.action}</strong><span className={record.action === "Dropped off" ? "payment-status-paid" : "payment-status-pending"}>{record.date}</span></div>
 								<p>Time: {record.time}</p>
@@ -91,6 +100,17 @@ function CaretakerAttendancePage() {
 							</article>
 						)) : <p className="empty-queue">No attendance records are available for this child.</p>}
 					</div>
+					{historyPageCount > 1 && (
+						<nav className="user-list-pagination" aria-label="Attendance record pages">
+							<button className="user-list-page-button" type="button" onClick={() => setHistoryPage((page) => page - 1)} disabled={historyPage === 0} aria-label="Show previous attendance records">
+								← Previous
+							</button>
+							<span aria-live="polite">Showing {firstVisibleRecord}–{lastVisibleRecord} of {childRecords.length}</span>
+							<button className="user-list-page-button" type="button" onClick={() => setHistoryPage((page) => page + 1)} disabled={historyPage >= historyPageCount - 1} aria-label="Show more attendance records">
+								Next →
+							</button>
+						</nav>
+					)}
 				</section>
 			</section>
 		</main>

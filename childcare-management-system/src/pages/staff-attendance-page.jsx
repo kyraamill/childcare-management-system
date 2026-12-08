@@ -24,6 +24,7 @@ function StaffAttendancePage() {
 	const [activeView, setActiveView] = useState(requestedChildName ? "history" : "today");
 	const [historyDate, setHistoryDate] = useState("");
 	const [historyChild, setHistoryChild] = useState(requestedChildName);
+	const [historyPage, setHistoryPage] = useState(0);
 	const [selectedChildId, setSelectedChildId] = useState("");
 	const [childSearch, setChildSearch] = useState("");
 	const [isChildPickerOpen, setIsChildPickerOpen] = useState(false);
@@ -99,6 +100,14 @@ function StaffAttendancePage() {
 			: true;
 		return matchesDate && matchesChild;
 	});
+	const recordsPerPage = 10;
+	const historyPageCount = Math.ceil(filteredRecords.length / recordsPerPage);
+	const visibleRecords = filteredRecords.slice(
+		historyPage * recordsPerPage,
+		(historyPage + 1) * recordsPerPage,
+	);
+	const firstVisibleRecord = historyPage * recordsPerPage + 1;
+	const lastVisibleRecord = Math.min((historyPage + 1) * recordsPerPage, filteredRecords.length);
 	const childByName = Object.fromEntries(children.map((child) => [child.name, child]));
 
 	return (
@@ -216,18 +225,29 @@ function StaffAttendancePage() {
 							</div>
 							<div className="staff-action-form" style={{ marginTop: "0" }}>
 								<div className="staff-form-grid">
-									<div className="staff-form-field"><span>Filter by date</span><input type="date" value={historyDate} onChange={(event) => setHistoryDate(event.target.value)} /></div>
-									<div className="staff-form-field"><span>Filter by child</span><input type="text" value={historyChild} onChange={(event) => setHistoryChild(event.target.value)} placeholder="e.g. Emma or Doe" /></div>
+									<div className="staff-form-field"><span>Filter by date</span><input type="date" value={historyDate} onChange={(event) => { setHistoryDate(event.target.value); setHistoryPage(0); }} /></div>
+									<div className="staff-form-field"><span>Filter by child</span><input type="text" value={historyChild} onChange={(event) => { setHistoryChild(event.target.value); setHistoryPage(0); }} placeholder="e.g. Emma or Doe" /></div>
 								</div>
 							</div>
 							<div className="staff-child-list" style={{ marginTop: "18px" }}>
-								{filteredRecords.length > 0 ? filteredRecords.map((record) => (
+								{filteredRecords.length > 0 ? visibleRecords.map((record) => (
 									<article className="staff-child-card" key={record.id}>
 										<div><h3>{record.childName}</h3><span className={`staff-child-status ${record.action === "Dropped off" ? "present" : ""}`}>{record.action}</span></div>
 										<div className="staff-request-details"><p><strong>Date:</strong> {record.date}</p><p><strong>Time:</strong> {record.time}</p><p><strong>Group:</strong> {childByName[record.childName] ? formatChildGroup(childByName[record.childName]) : "Unassigned"}</p><p><strong>Caretaker:</strong> {record.caretaker}</p></div>
 									</article>
 								)) : <p className="empty-queue">No attendance records match your selected date or child.</p>}
 							</div>
+							{historyPageCount > 1 && (
+								<nav className="user-list-pagination" aria-label="Attendance record pages">
+									<button className="user-list-page-button" type="button" onClick={() => setHistoryPage((page) => page - 1)} disabled={historyPage === 0} aria-label="Show previous attendance records">
+										← Previous
+									</button>
+									<span aria-live="polite">Showing {firstVisibleRecord}–{lastVisibleRecord} of {filteredRecords.length}</span>
+									<button className="user-list-page-button" type="button" onClick={() => setHistoryPage((page) => page + 1)} disabled={historyPage >= historyPageCount - 1} aria-label="Show more attendance records">
+										Next →
+									</button>
+								</nav>
+							)}
 						</div>
 					)}
 				</section>
