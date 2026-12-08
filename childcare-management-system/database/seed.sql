@@ -54,8 +54,11 @@ LOCK TABLES `childrecords` WRITE;
 /*!40000 ALTER TABLE `childrecords` DISABLE KEYS */;
 INSERT INTO `childrecords` (`FirstName`, `LastName`, `DateOfBirth`, `PrimaryCaretakerFirstName`, `PrimaryCaretakerLastName`, `Group`, `ArchivedStatus`) VALUES ('Akalya','Kapoor','2024-12-29','Urmila','Kapoor','Lambs','Active');
 INSERT INTO `childrecords` (`FirstName`, `LastName`, `DateOfBirth`, `PrimaryCaretakerFirstName`, `PrimaryCaretakerLastName`, `Group`, `ArchivedStatus`) VALUES ('Alex','Marcos','2024-12-17','Rafael','Marcos','Lambs','Active');
+INSERT INTO `childrecords` (`FirstName`, `LastName`, `DateOfBirth`, `PrimaryCaretakerFirstName`, `PrimaryCaretakerLastName`, `Group`, `ArchivedStatus`) VALUES ('Arthur','Yu','2022-02-01','David','Yu','Sunflowers','Active');
 INSERT INTO `childrecords` (`FirstName`, `LastName`, `DateOfBirth`, `PrimaryCaretakerFirstName`, `PrimaryCaretakerLastName`, `Group`, `ArchivedStatus`) VALUES ('Emma','Doe','2021-03-14','Jane','Doe','Sunflowers','Active');
+INSERT INTO `childrecords` (`FirstName`, `LastName`, `DateOfBirth`, `PrimaryCaretakerFirstName`, `PrimaryCaretakerLastName`, `Group`, `ArchivedStatus`) VALUES ('Henry','Yu','2023-09-10','Wang','Yu','Cubs','Active');
 INSERT INTO `childrecords` (`FirstName`, `LastName`, `DateOfBirth`, `PrimaryCaretakerFirstName`, `PrimaryCaretakerLastName`, `Group`, `ArchivedStatus`) VALUES ('Julian','Marcos','2023-01-18','Rafael','Marcos','Cubs','Active');
+INSERT INTO `childrecords` (`FirstName`, `LastName`, `DateOfBirth`, `PrimaryCaretakerFirstName`, `PrimaryCaretakerLastName`, `Group`, `ArchivedStatus`) VALUES ('Julian','Yu','2023-07-09','David','Yu','Cubs','Active');
 INSERT INTO `childrecords` (`FirstName`, `LastName`, `DateOfBirth`, `PrimaryCaretakerFirstName`, `PrimaryCaretakerLastName`, `Group`, `ArchivedStatus`) VALUES ('Leo','Richardson','2022-03-29','Walker','Richardson','Sunflowers','Active');
 INSERT INTO `childrecords` (`FirstName`, `LastName`, `DateOfBirth`, `PrimaryCaretakerFirstName`, `PrimaryCaretakerLastName`, `Group`, `ArchivedStatus`) VALUES ('Lucas','Perez','2020-11-23','Mark','Perez','Bluebirds','Active');
 INSERT INTO `childrecords` (`FirstName`, `LastName`, `DateOfBirth`, `PrimaryCaretakerFirstName`, `PrimaryCaretakerLastName`, `Group`, `ArchivedStatus`) VALUES ('Mahima','Patel','2024-08-16','Ravi','Kapoor','Cubs','Active');
@@ -87,6 +90,9 @@ INSERT INTO `childtosecondarycaretaker` (`ChildFirstName`, `ChildLastName`, `Sec
 INSERT INTO `childtosecondarycaretaker` (`ChildFirstName`, `ChildLastName`, `SecondaryCaretakerFirstName`, `SecondaryCaretakerLastName`) VALUES ('Rhett','Richardson','Amber','Richardson');
 INSERT INTO `childtosecondarycaretaker` (`ChildFirstName`, `ChildLastName`, `SecondaryCaretakerFirstName`, `SecondaryCaretakerLastName`) VALUES ('Leo','Richardson','Amilia','Richardson');
 INSERT INTO `childtosecondarycaretaker` (`ChildFirstName`, `ChildLastName`, `SecondaryCaretakerFirstName`, `SecondaryCaretakerLastName`) VALUES ('Rhett','Richardson','Amilia','Richardson');
+INSERT INTO `childtosecondarycaretaker` (`ChildFirstName`, `ChildLastName`, `SecondaryCaretakerFirstName`, `SecondaryCaretakerLastName`) VALUES ('Henry','Yu','Avon','Yu');
+INSERT INTO `childtosecondarycaretaker` (`ChildFirstName`, `ChildLastName`, `SecondaryCaretakerFirstName`, `SecondaryCaretakerLastName`) VALUES ('Julian','Yu','Avon','Yu');
+INSERT INTO `childtosecondarycaretaker` (`ChildFirstName`, `ChildLastName`, `SecondaryCaretakerFirstName`, `SecondaryCaretakerLastName`) VALUES ('Henry','Yu','David','Yu');
 INSERT INTO `childtosecondarycaretaker` (`ChildFirstName`, `ChildLastName`, `SecondaryCaretakerFirstName`, `SecondaryCaretakerLastName`) VALUES ('Alex','Marcos','Mary','Marcos');
 INSERT INTO `childtosecondarycaretaker` (`ChildFirstName`, `ChildLastName`, `SecondaryCaretakerFirstName`, `SecondaryCaretakerLastName`) VALUES ('Julian','Marcos','Mary','Marcos');
 INSERT INTO `childtosecondarycaretaker` (`ChildFirstName`, `ChildLastName`, `SecondaryCaretakerFirstName`, `SecondaryCaretakerLastName`) VALUES ('Akalya','Kapoor','Rani','Kapoor');
@@ -95,6 +101,9 @@ INSERT INTO `childtosecondarycaretaker` (`ChildFirstName`, `ChildLastName`, `Sec
 INSERT INTO `childtosecondarycaretaker` (`ChildFirstName`, `ChildLastName`, `SecondaryCaretakerFirstName`, `SecondaryCaretakerLastName`) VALUES ('Shanti','Kapoor','Ravi','Kapoor');
 INSERT INTO `childtosecondarycaretaker` (`ChildFirstName`, `ChildLastName`, `SecondaryCaretakerFirstName`, `SecondaryCaretakerLastName`) VALUES ('Lucas','Perez','Robert','Perez');
 INSERT INTO `childtosecondarycaretaker` (`ChildFirstName`, `ChildLastName`, `SecondaryCaretakerFirstName`, `SecondaryCaretakerLastName`) VALUES ('Mahima','Patel','Urmila','Kapoor');
+INSERT INTO `childtosecondarycaretaker` (`ChildFirstName`, `ChildLastName`, `SecondaryCaretakerFirstName`, `SecondaryCaretakerLastName`) VALUES ('Arthur','Yu','Wenyung','Yu');
+INSERT INTO `childtosecondarycaretaker` (`ChildFirstName`, `ChildLastName`, `SecondaryCaretakerFirstName`, `SecondaryCaretakerLastName`) VALUES ('Henry','Yu','Wenyung','Yu');
+INSERT INTO `childtosecondarycaretaker` (`ChildFirstName`, `ChildLastName`, `SecondaryCaretakerFirstName`, `SecondaryCaretakerLastName`) VALUES ('Julian','Yu','Wenyung','Yu');
 /*!40000 ALTER TABLE `childtosecondarycaretaker` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -110,6 +119,7 @@ INSERT INTO `logincredentials` (`Username`, `Email`, `Password`, `Role`) VALUES 
 INSERT INTO `logincredentials` (`Username`, `Email`, `Password`, `Role`) VALUES ('AmRi22','smart.children.app@gmail.com','120000:n5igXsu2EFSErXd7hXQAYQ==:dulpFYjitYHF/q4RJVPOusRF7oqPU9nWNEPb5H7BRGk=','Caretaker');
 INSERT INTO `logincredentials` (`Username`, `Email`, `Password`, `Role`) VALUES ('AmRi45','smart.children.app@gmail.com','120000:CGWQEfd0MrBkqQcYhsywMg==:ZndG7EH3HHkzcgImYtKTyNO0zWjG78KaIzAMa2kDGiU=','Staff');
 INSERT INTO `logincredentials` (`Username`, `Email`, `Password`, `Role`) VALUES ('DaLo91','smart.children.app@gmail.com','120000:+EhUNG384Oi0aFCTr2QXug==:siMZDM7mwIySv2QQV1Ppx+JgLjc+PLLGyDg2D/QE1wo=','Staff');
+INSERT INTO `logincredentials` (`Username`, `Email`, `Password`, `Role`) VALUES ('DaYu64','smart.children.app@gmail.com','120000:k23NWeCLo6UVFcLndJMauA==:x/3kPU4sVAMlTW1RwQAHDaGqXoJHjs8Hk7xX+hnUykU=','Caretaker');
 INSERT INTO `logincredentials` (`Username`, `Email`, `Password`, `Role`) VALUES ('EmSa80','smart.children.app@gmail.com','120000:GGLsqd70L8S1yU/kVDWjjw==:uGnKuA8EZYEUAuQA12Gh+blayT0/LplitFdatIewcWQ=','Staff');
 INSERT INTO `logincredentials` (`Username`, `Email`, `Password`, `Role`) VALUES ('JaneD03','smart.children.app@gmail.com','120000:9IMynQdW6c6IS6urvEiK+w==:t9vzfhoq3YDDBG8oxxoi7ZTEF14rFROwJDc2KnPTXow=','Caretaker');
 INSERT INTO `logincredentials` (`Username`, `Email`, `Password`, `Role`) VALUES ('JohnD03','smart.children.app@gmail.com','120000:XILn45LAk73RYxI0YrzulQ==:ASygjkAhSTLMzYMRzufX3ECEuf5G2v9o80E+2D/peAk=','Staff');
@@ -127,6 +137,7 @@ INSERT INTO `logincredentials` (`Username`, `Email`, `Password`, `Role`) VALUES 
 INSERT INTO `logincredentials` (`Username`, `Email`, `Password`, `Role`) VALUES ('Staff12','smart.children.app@gmail.com','120000:vsmIawJgx8RZ1VFySB0+iQ==:VXgjqpP9m2sIy/bhVpirrip/Q2zDF8FfBseQwtF5HFI=','Staff');
 INSERT INTO `logincredentials` (`Username`, `Email`, `Password`, `Role`) VALUES ('UrKa17','smart.children.app@gmail.com','120000:3nGUp/P3rS2bFTAWvXH+FQ==:UvNpP8FBHtCCkFWPO05WrFgylSFkRFw9o1zK2BAq2SY=','Caretaker');
 INSERT INTO `logincredentials` (`Username`, `Email`, `Password`, `Role`) VALUES ('WaRi47','smart.children.app@gmail.com','120000:x1lSH6ZC5WwhDeJWWquOGg==:I4HpXT/A7ONy4a3s4zP6unv2nDD2HNe5U4vyYrcmu/M=','Caretaker');
+INSERT INTO `logincredentials` (`Username`, `Email`, `Password`, `Role`) VALUES ('WaYu92','smart.children.app@gmail.com','120000:ojsbcUfQ+1kFGfxPh0RxdA==:IxCpXagj/fc8RftcLz90ZoRpAc+W16Nv6dr4crifVME=','Caretaker');
 INSERT INTO `logincredentials` (`Username`, `Email`, `Password`, `Role`) VALUES ('YaZh45','smart.children.app@gmail.com','120000:TF+PJ5bx6HiwrGv4KN4mmg==:TWOdaho+ogZAYLb670JIPmvDblV415pKOoF+P0Zf7Mo=','Staff');
 /*!40000 ALTER TABLE `logincredentials` ENABLE KEYS */;
 UNLOCK TABLES;
@@ -161,6 +172,7 @@ UNLOCK TABLES;
 LOCK TABLES `primarycaretakerrecord` WRITE;
 /*!40000 ALTER TABLE `primarycaretakerrecord` DISABLE KEYS */;
 INSERT INTO `primarycaretakerrecord` (`FirstName`, `LastName`, `Email`, `PhoneNumber`, `AddressLine1`, `AddressLine2`, `City`, `State`, `ZipCode`, `Username`, `ArchivedStatus`) VALUES ('Amber','Richardson','smart.children.app@gmail.com','5643896622','7721 57th Ave',NULL,'Seattle','NE','98115','AmRi22','Active');
+INSERT INTO `primarycaretakerrecord` (`FirstName`, `LastName`, `Email`, `PhoneNumber`, `AddressLine1`, `AddressLine2`, `City`, `State`, `ZipCode`, `Username`, `ArchivedStatus`) VALUES ('David','Yu','smart.children.app@gmail.com','2062225555','1721 Ferry Ave SW',NULL,'Seattle','WA','98116','DaYu64','Active');
 INSERT INTO `primarycaretakerrecord` (`FirstName`, `LastName`, `Email`, `PhoneNumber`, `AddressLine1`, `AddressLine2`, `City`, `State`, `ZipCode`, `Username`, `ArchivedStatus`) VALUES ('Jane','Doe','smart.children.app@gmail.com','3334546980','2520 PRESERVE TRL',NULL,'CEDAR PARK','TX','78613','JaneD03','Active');
 INSERT INTO `primarycaretakerrecord` (`FirstName`, `LastName`, `Email`, `PhoneNumber`, `AddressLine1`, `AddressLine2`, `City`, `State`, `ZipCode`, `Username`, `ArchivedStatus`) VALUES ('Mark','Perez','smart.children.app@gmail.com','5125550142','118 Oak Meadow Dr','Apt 4','AUSTIN','TX','78701','MarkP01','Active');
 INSERT INTO `primarycaretakerrecord` (`FirstName`, `LastName`, `Email`, `PhoneNumber`, `AddressLine1`, `AddressLine2`, `City`, `State`, `ZipCode`, `Username`, `ArchivedStatus`) VALUES ('Mary','Marcos','smart.children.app@gmail.com','5647751267','4464 Whitman Ave',NULL,'Seattle','WA','98103','MaMa88','Active');
@@ -168,6 +180,7 @@ INSERT INTO `primarycaretakerrecord` (`FirstName`, `LastName`, `Email`, `PhoneNu
 INSERT INTO `primarycaretakerrecord` (`FirstName`, `LastName`, `Email`, `PhoneNumber`, `AddressLine1`, `AddressLine2`, `City`, `State`, `ZipCode`, `Username`, `ArchivedStatus`) VALUES ('Ravi','Kapoor','smart.children.app@gmail.com','2069029911','3611 30th Ave West',NULL,'Seattle','WA','98199','RaKa90','Active');
 INSERT INTO `primarycaretakerrecord` (`FirstName`, `LastName`, `Email`, `PhoneNumber`, `AddressLine1`, `AddressLine2`, `City`, `State`, `ZipCode`, `Username`, `ArchivedStatus`) VALUES ('Urmila','Kapoor','smart.children.app@gmail.com','2060128734','3611 30th Ave West',NULL,'Seattle','WA','98116','UrKa17','Active');
 INSERT INTO `primarycaretakerrecord` (`FirstName`, `LastName`, `Email`, `PhoneNumber`, `AddressLine1`, `AddressLine2`, `City`, `State`, `ZipCode`, `Username`, `ArchivedStatus`) VALUES ('Walker','Richardson','smart.children.app@gmail.com','5640127543','7721 57th Ave',NULL,'Seattle','NE','7721','WaRi47','Active');
+INSERT INTO `primarycaretakerrecord` (`FirstName`, `LastName`, `Email`, `PhoneNumber`, `AddressLine1`, `AddressLine2`, `City`, `State`, `ZipCode`, `Username`, `ArchivedStatus`) VALUES ('Wang','Yu','smart.children.app@gmail.com','2063983030','1721 Ferry Ave SW',NULL,'Seattle','WA','98116','WaYu92','Active');
 /*!40000 ALTER TABLE `primarycaretakerrecord` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -200,11 +213,14 @@ LOCK TABLES `secondarycaretakerrecord` WRITE;
 INSERT INTO `secondarycaretakerrecord` (`FirstName`, `LastName`, `Email`, `PhoneNumber`, `AddressLine1`, `AddressLine2`, `City`, `State`, `ZipCode`, `ArchivedStatus`) VALUES ('Alice','Smith','smart.children.app@gmail.com','3482248918','45 Applewood Ct','Apt 225','Dallas','TX','75201','Active');
 INSERT INTO `secondarycaretakerrecord` (`FirstName`, `LastName`, `Email`, `PhoneNumber`, `AddressLine1`, `AddressLine2`, `City`, `State`, `ZipCode`, `ArchivedStatus`) VALUES ('Amber','Richardson','smart.children.app@gmail.com','5647120081','7721 57th Ave',NULL,'Seattle','NE','98115','Active');
 INSERT INTO `secondarycaretakerrecord` (`FirstName`, `LastName`, `Email`, `PhoneNumber`, `AddressLine1`, `AddressLine2`, `City`, `State`, `ZipCode`, `ArchivedStatus`) VALUES ('Amilia','Richardson','smart.children.app@gmail.com','564712081','7721 57th Ave',NULL,'Seattle','NE','98115','Active');
+INSERT INTO `secondarycaretakerrecord` (`FirstName`, `LastName`, `Email`, `PhoneNumber`, `AddressLine1`, `AddressLine2`, `City`, `State`, `ZipCode`, `ArchivedStatus`) VALUES ('Avon','Yu','smart.children.app@gmail.com','2063219966','1721 Ferry Ave SW',NULL,'Seattle','WA','98116','Active');
+INSERT INTO `secondarycaretakerrecord` (`FirstName`, `LastName`, `Email`, `PhoneNumber`, `AddressLine1`, `AddressLine2`, `City`, `State`, `ZipCode`, `ArchivedStatus`) VALUES ('David','Yu','smart.children.app@gmail.com','2062225555','1721 Ferry Ave SW',NULL,'Seattle','WA','98116','Active');
 INSERT INTO `secondarycaretakerrecord` (`FirstName`, `LastName`, `Email`, `PhoneNumber`, `AddressLine1`, `AddressLine2`, `City`, `State`, `ZipCode`, `ArchivedStatus`) VALUES ('Mary','Marcos','smart.children.app@gmail.com','5647751267','4464 Whitman Ave',NULL,'Seattle','WA','98103','Active');
 INSERT INTO `secondarycaretakerrecord` (`FirstName`, `LastName`, `Email`, `PhoneNumber`, `AddressLine1`, `AddressLine2`, `City`, `State`, `ZipCode`, `ArchivedStatus`) VALUES ('Rani','Kapoor','smart.children.app@gmail.com','2065544444','3611 30th Ave West',NULL,'Seattle','WA','98199','Active');
 INSERT INTO `secondarycaretakerrecord` (`FirstName`, `LastName`, `Email`, `PhoneNumber`, `AddressLine1`, `AddressLine2`, `City`, `State`, `ZipCode`, `ArchivedStatus`) VALUES ('Ravi','Kapoor','smart.children.app@gmail.com','2069029911','3611 30th Ave Wes',NULL,'Seattle','WA','98199','Active');
 INSERT INTO `secondarycaretakerrecord` (`FirstName`, `LastName`, `Email`, `PhoneNumber`, `AddressLine1`, `AddressLine2`, `City`, `State`, `ZipCode`, `ArchivedStatus`) VALUES ('Robert','Perez','smart.children.app@gmail.com','5125550177','900 Lamar Blvd',NULL,'AUSTIN','TX','78703','Active');
 INSERT INTO `secondarycaretakerrecord` (`FirstName`, `LastName`, `Email`, `PhoneNumber`, `AddressLine1`, `AddressLine2`, `City`, `State`, `ZipCode`, `ArchivedStatus`) VALUES ('Urmila','Kapoor','smart.children.app@gmail.com','2060128734','3611 30th Ave West',NULL,'Seattle','WA','98199','Active');
+INSERT INTO `secondarycaretakerrecord` (`FirstName`, `LastName`, `Email`, `PhoneNumber`, `AddressLine1`, `AddressLine2`, `City`, `State`, `ZipCode`, `ArchivedStatus`) VALUES ('Wenyung','Yu','smart.children.app@gmail.com','2063223313','1721 Ferry Ave SW',NULL,'Seattle','WA','98116','Active');
 /*!40000 ALTER TABLE `secondarycaretakerrecord` ENABLE KEYS */;
 UNLOCK TABLES;
 
