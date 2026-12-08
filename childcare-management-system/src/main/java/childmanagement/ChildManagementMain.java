@@ -504,6 +504,10 @@ public class ChildManagementMain {
         dbPayments.updatePayment(payment);
     }
 
+    public void deletePayment(int paymentID) {
+        dbPayments.deletePayment(paymentID);
+    }
+
     public Collection<Payment> retrievePaymentsByChild(String firstName, String lastName) {
         return dbPayments.retrievePaymentsByChild(firstName, lastName);
     }

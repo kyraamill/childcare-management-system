@@ -2858,6 +2858,33 @@ button.child-profile-list-item {
   white-space: nowrap;
 }
 
+.payment-delete-button {
+  display: inline-flex;
+  flex: 0 0 40px;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  min-height: 40px;
+  padding: 8px;
+  border: 0;
+  border-radius: 4px;
+  color: #9d2140;
+  background: #ffe8ed;
+  cursor: pointer;
+}
+
+.payment-delete-button svg {
+  width: 20px;
+  height: 20px;
+}
+
+.payment-delete-button:hover,
+.payment-delete-button:focus-visible {
+  box-shadow: 0 6px 12px rgba(8, 6, 13, 0.16);
+  outline: none;
+  transform: translateY(-1px);
+}
+
 @media (max-width: 640px) {
   .login-page {
     grid-template-columns: 1fr;

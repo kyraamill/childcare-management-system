@@ -1,8 +1,8 @@
--- MySQL dump 10.13  Distrib 8.0.46, for Win64 (x86_64)
+-- MySQL dump 10.13  Distrib 26.7.0, for Win64 (x86_64)
 --
--- Host: localhost    Database: childcare_v3
+-- Host: localhost    Database: childcare_test
 -- ------------------------------------------------------
--- Server version	8.0.46
+-- Server version	26.7.0
 
 /*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
 /*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
@@ -83,7 +83,7 @@ CREATE TABLE `attendancerecord` (
   CONSTRAINT `fk_attendance_pickup_primary` FOREIGN KEY (`PickUpPrimaryCaretakerFirstName`, `PickUpPrimaryCaretakerLastName`) REFERENCES `primarycaretakerrecord` (`FirstName`, `LastName`),
   CONSTRAINT `fk_attendance_pickup_secondary` FOREIGN KEY (`PickUpSecondaryCaretakerFirstName`, `PickUpSecondaryCaretakerLastName`) REFERENCES `secondarycaretakerrecord` (`FirstName`, `LastName`),
   CONSTRAINT `fk_attendance_staff` FOREIGN KEY (`StaffUsername`) REFERENCES `staffrecords` (`Username`)
-) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=147 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -205,7 +205,7 @@ CREATE TABLE `paymentrecords` (
   PRIMARY KEY (`PaymentID`),
   KEY `idx_payment_child` (`ChildFirstName`,`ChildLastName`),
   CONSTRAINT `fk_payment_child` FOREIGN KEY (`ChildFirstName`, `ChildLastName`) REFERENCES `childrecords` (`FirstName`, `LastName`)
-) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=482 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -303,6 +303,23 @@ CREATE TABLE `staffrecords` (
   PRIMARY KEY (`Username`),
   KEY `fk_staff_userrequest_idx` (`FirstName`,`LastName`),
   CONSTRAINT `fk_staff_login` FOREIGN KEY (`Username`) REFERENCES `logincredentials` (`Username`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `twofactorcodes`
+--
+
+DROP TABLE IF EXISTS `twofactorcodes`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `twofactorcodes` (
+  `Username` varchar(50) NOT NULL,
+  `VerificationCode` varchar(10) NOT NULL,
+  `ExpiresAt` datetime NOT NULL,
+  `IsUsed` tinyint(1) NOT NULL DEFAULT '0',
+  PRIMARY KEY (`Username`,`VerificationCode`),
+  CONSTRAINT `fk_2fa_login` FOREIGN KEY (`Username`) REFERENCES `logincredentials` (`Username`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 

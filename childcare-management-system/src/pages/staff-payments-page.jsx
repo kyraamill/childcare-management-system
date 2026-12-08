@@ -35,10 +35,13 @@ function StaffPaymentsPage() {
 	const [selectedChildId, setSelectedChildId] = useState(searchParams.get("child"));
 	const [form, setForm] = useState(emptyForm);
 	const [editingPayment, setEditingPayment] = useState(null);
+	const [paymentToDelete, setPaymentToDelete] = useState(null);
+	const [deletedPaymentIDs, setDeletedPaymentIDs] = useState(() => new Set());
 	const [message, setMessage] = useState("");
 	const [childSearch, setChildSearch] = useState("");
 	const [isChildPickerOpen, setIsChildPickerOpen] = useState(false);
 	const [isSaving, setIsSaving] = useState(false);
+	const [isDeleting, setIsDeleting] = useState(false);
 
 	const selectedChild = children.find((child) => child.id === selectedChildId) || children[0];
 	const filteredChildren = children.filter((child) => {
@@ -46,7 +49,9 @@ function StaffPaymentsPage() {
 		return !searchValue || child.name.toLowerCase().includes(searchValue);
 	});
 	const childPayments = selectedChild ? (data?.payments ?? []).filter((payment) => (
-		payment.childFirstName === selectedChild.firstName && payment.childLastName === selectedChild.lastName
+		payment.childFirstName === selectedChild.firstName
+		&& payment.childLastName === selectedChild.lastName
+		&& !deletedPaymentIDs.has(payment.paymentID)
 	)) : [];
 	const { paid: totalPaid, due: balanceDue } = paymentTotals(childPayments);
 	const upcomingDueDate = nextDueDate(childPayments);
@@ -78,11 +83,6 @@ function StaffPaymentsPage() {
 			setMessage("The amount paid must be between $0 and the amount due.");
 			return;
 		}
-		if (form.dueDate && form.dueDate < form.date) {
-			setMessage("The due date can't be before the date billed.");
-			return;
-		}
-
 		const record = {
 			childFirstName: selectedChild.firstName,
 			childLastName: selectedChild.lastName,
@@ -129,6 +129,27 @@ function StaffPaymentsPage() {
 	function handleCancelEdit() {
 		setEditingPayment(null);
 		setForm(emptyForm());
+	}
+
+	async function confirmDeletePayment() {
+		if (!paymentToDelete) return;
+		setIsDeleting(true);
+		try {
+			await api.payments.remove(paymentToDelete.paymentID);
+			setDeletedPaymentIDs((currentIDs) => new Set(currentIDs).add(paymentToDelete.paymentID));
+			if (editingPayment?.paymentID === paymentToDelete.paymentID) {
+				setEditingPayment(null);
+				setForm(emptyForm());
+			}
+			setMessage(`Payment record for ${selectedChild.name} was deleted.`);
+			setPaymentToDelete(null);
+			reload();
+		} catch (deleteError) {
+			setMessage(`Could not delete the payment record: ${deleteError.message}`);
+			setPaymentToDelete(null);
+		} finally {
+			setIsDeleting(false);
+		}
 	}
 
 	return (
@@ -227,7 +248,20 @@ function StaffPaymentsPage() {
 											<p><strong>Paid:</strong> ${payment.amountPaid.toFixed(2)}{payment.paidAt && ` (last payment ${splitDateTime(payment.paidAt).date})`}</p>
 											<p><strong>Remaining:</strong> ${balanceOf(payment).toFixed(2)}</p>
 										</div>
-										<button className="deny-button" type="button" onClick={() => handleEdit(payment)}>Update record</button>
+										<div className="staff-attendance-actions">
+											<button className="deny-button" type="button" onClick={() => handleEdit(payment)}>Update record</button>
+											<button
+												className="payment-delete-button"
+												type="button"
+												aria-label={`Delete payment record for ${selectedChild.name}, $${payment.amountDue.toFixed(2)}`}
+												title="Delete payment record"
+												onClick={() => { setPaymentToDelete(payment); setMessage(""); }}
+											>
+												<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+													<path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6" />
+												</svg>
+											</button>
+										</div>
 									</article>
 								))}
 							</div>
@@ -239,7 +273,7 @@ function StaffPaymentsPage() {
 							</div>
 							<div className="staff-form-grid">
 								<label className="staff-form-field"><span>Date billed</span><input name="date" type="date" value={form.date} onChange={handleFormChange} required /></label>
-								<label className="staff-form-field"><span>Due date</span><input name="dueDate" type="date" min={form.date} value={form.dueDate} onChange={handleFormChange} /></label>
+								<label className="staff-form-field"><span>Due date</span><input name="dueDate" type="date" value={form.dueDate} onChange={handleFormChange} /></label>
 								<label className="staff-form-field"><span>Amount due</span><input name="amountDue" type="number" min="0.01" step="0.01" value={form.amountDue} onChange={handleFormChange} placeholder="0.00" required /></label>
 								<label className="staff-form-field"><span>Amount paid</span><input name="amountPaid" type="number" min="0" step="0.01" value={form.amountPaid} onChange={handleFormChange} placeholder="0.00" /></label>
 								<label className="staff-form-field"><span>Status</span><select name="status" value={form.status} onChange={handleFormChange}>{statuses.map((status) => <option key={status}>{status}</option>)}</select></label>
@@ -253,6 +287,20 @@ function StaffPaymentsPage() {
 					</>)}
 				</section>
 			</section>
+			{paymentToDelete && (
+				<div className="decision-dialog-backdrop">
+					<section className="decision-dialog" role="dialog" aria-modal="true" aria-labelledby="delete-payment-title">
+						<button className="decision-dialog-close" type="button" aria-label="Close delete confirmation" disabled={isDeleting} onClick={() => setPaymentToDelete(null)}>X</button>
+						<p className="eyebrow">Delete payment record</p>
+						<h2 id="delete-payment-title">Delete this record?</h2>
+						<p>This will permanently delete the ${paymentToDelete.amountDue.toFixed(2)} payment record for {selectedChild.name}. This action can&apos;t be undone.</p>
+						<div className="decision-dialog-actions">
+							<button className="cancel-button" type="button" disabled={isDeleting} onClick={() => setPaymentToDelete(null)}>Cancel</button>
+							<button className="deny-button" type="button" disabled={isDeleting} onClick={confirmDeletePayment}>{isDeleting ? "Deleting..." : "Delete record"}</button>
+						</div>
+					</section>
+				</div>
+			)}
 		</main>
 	);
 }

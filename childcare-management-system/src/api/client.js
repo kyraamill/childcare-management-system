@@ -32,6 +32,7 @@ export async function request(path, { method = "GET", body, query } = {}) {
 			method,
 			headers: body ? { "Content-Type": "application/json" } : undefined,
 			body: body ? JSON.stringify(body) : undefined,
+			cache: method === "GET" ? "no-store" : "default",
 			// Send the SESSION cookie with the request. The pages and /api are on the same site
 			// (Vite forwards /api to the Java server), so "same-origin" is enough. This is fetch's
 			// default; it's written out here because the session depends on it. See docs/SESSIONS.md.

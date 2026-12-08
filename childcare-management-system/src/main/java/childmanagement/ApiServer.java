@@ -422,6 +422,10 @@ public class ApiServer {
                     req.optionalDateTime("dueDate")));
             return ok();
         });
+        post("/api/payments/remove", STAFF, req -> {
+            app.deletePayment((int) req.num("paymentID"));
+            return ok();
+        });
     }
 
     // ------------------------------------------------------------------ permission helpers

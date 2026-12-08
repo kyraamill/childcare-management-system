@@ -159,6 +159,8 @@ export const api = {
 		create: (payment) => post("/api/payments", payment),
 		/** A caretaker's payment toward one bill (payment record). Returns the updated record. */
 		pay: (paymentID, amount) => post("/api/payments/pay", { paymentID, amount }),
+		/** Deletes a payment record (staff only). */
+		remove: (paymentID) => post("/api/payments/remove", { paymentID }),
 		/** Saves a whole payment object (as returned by getAll/getByChild) after you change it. */
 		update: (payment) => request("/api/payments", { method: "PUT", body: payment }),
 	},

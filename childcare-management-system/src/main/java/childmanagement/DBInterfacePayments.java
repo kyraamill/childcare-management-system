@@ -77,6 +77,18 @@ public class DBInterfacePayments {
         }
     }
 
+    public void deletePayment(int paymentID) {
+        try (Connection conn = Database.getConnection();
+             PreparedStatement ps = conn.prepareStatement("DELETE FROM paymentrecords WHERE PaymentID = ?")) {
+            ps.setInt(1, paymentID);
+            if (ps.executeUpdate() == 0) {
+                throw new IllegalArgumentException("Payment record not found: " + paymentID);
+            }
+        } catch (SQLException e) {
+            throw new DatabaseException("Could not delete payment " + paymentID, e);
+        }
+    }
+
     private Collection<Payment> retrieveMany(String sql, String... params) {
         List<Payment> list = new ArrayList<>();
         try (Connection conn = Database.getConnection();
