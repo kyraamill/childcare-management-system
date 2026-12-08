@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
@@ -675,6 +676,45 @@ public class ChildManagementMain {
             dbSecondaryCaretakers.storeSecondaryCaretaker(caretaker);
         }
         assignSecondaryCaretaker(childFirstName, childLastName, caretaker.getFirstName(), caretaker.getLastName());
+    }
+
+    /**
+     * Names of the active primary caretakers who have an account, other than the one asking, so a
+     * caretaker can pick one as a secondary caretaker instead of typing their details in.
+     * Only names are returned: contact details stay private.
+     */
+    public List<Map<String, String>> retrieveLinkablePrimaryCaretakers(String excludeFirstName, String excludeLastName) {
+        List<Map<String, String>> names = new ArrayList<>();
+        for (PrimaryCaretaker p : dbPrimaryCaretakers.retrieveActivePrimaryCaretakers()) {
+            if (p.getUsername() == null || p.getUsername().isBlank()) continue;
+            if (key(p.getFirstName(), p.getLastName()).equals(key(excludeFirstName, excludeLastName))) continue;
+            Map<String, String> name = new LinkedHashMap<>();
+            name.put("firstName", p.getFirstName());
+            name.put("lastName", p.getLastName());
+            names.add(name);
+        }
+        return names;
+    }
+
+    /**
+     * Authorizes an existing primary caretaker (one with an account) as a secondary caretaker for
+     * a child, filling in their secondary caretaker record from their primary caretaker details.
+     */
+    public void addPrimaryCaretakerToChild(String childFirstName, String childLastName,
+                                           String caretakerFirstName, String caretakerLastName) {
+        PrimaryCaretaker p = dbPrimaryCaretakers.retrievePrimaryCaretaker(caretakerFirstName, caretakerLastName);
+        if (p == null || p.getArchivedStatus() || p.getUsername() == null || p.getUsername().isBlank()) {
+            throw notFound("Primary caretaker account", caretakerFirstName, caretakerLastName);
+        }
+        Child child = dbChildren.retrieveChild(childFirstName, childLastName);
+        if (child != null && key(child.getPrimaryCaretakerFirstName(), child.getPrimaryCaretakerLastName())
+                .equals(key(p.getFirstName(), p.getLastName()))) {
+            throw new IllegalArgumentException(p.getFirstName() + " " + p.getLastName()
+                    + " is already this child's primary caretaker");
+        }
+        addSecondaryCaretakerToChild(childFirstName, childLastName, new SecondaryCaretaker(
+                p.getFirstName(), p.getLastName(), p.getEmail(), p.getPhone(), p.getAddressLine1(),
+                p.getAddressLine2(), p.getCity(), p.getState(), p.getZipcode()));
     }
 
     public void removeSecondaryCaretaker(String childFirstName, String childLastName,

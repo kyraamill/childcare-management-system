@@ -31,6 +31,13 @@ function ChildProfilesPage() {
 	const profiles = data?.children ?? [];
 	const caretakerDetails = data?.caretakerDetails ?? {};
 
+	//primary caretakers who already have an account, loaded when the caretaker editor opens
+	const [existingCaretakerName, setExistingCaretakerName] = useState("");
+	const { data: linkableCaretakers } = useApiData(
+		() => (isEditingCaretakers ? api.primaryCaretakers.getLinkable() : Promise.resolve(null)),
+		[isEditingCaretakers],
+	);
+
 	//every loaded child has this user as primary caretaker
 	const associatedChildren = profiles.map((child) => ({ ...child, isPrimaryCaretaker: true }));
 	const primaryChildren = associatedChildren;
@@ -67,12 +74,34 @@ function ChildProfilesPage() {
 		setPendingCaretakerChange({ action: "add", caretaker, details });
 	}
 
+	//accounts that can still be added to this child (not already linked, not the primary caretaker)
+	const availableExistingCaretakers = selectedChild ? (linkableCaretakers ?? []).filter((person) => {
+		const name = fullName(person);
+		return !selectedChild.otherCaretakers.includes(name)
+			&& name.toLowerCase() !== `${selectedChild.primaryCaretakerFirstName} ${selectedChild.primaryCaretakerLastName}`.toLowerCase();
+	}) : [];
+
+	function handleAddExistingCaretaker(event) {
+		event.preventDefault();
+		const person = availableExistingCaretakers.find((candidate) => fullName(candidate) === existingCaretakerName);
+		if (!person) return;
+		setCaretakerError("");
+		setPendingCaretakerChange({ action: "add", caretaker: fullName(person), existingAccount: person });
+	}
+
 	//saves the change to childtosecondarycaretaker (adding also creates the secondary caretaker record if needed)
 	async function confirmCaretakerChange() {
-		const { action, caretaker, details } = pendingCaretakerChange;
+		const { action, caretaker, details, existingAccount } = pendingCaretakerChange;
 		const child = { childFirstName: selectedChild.firstName, childLastName: selectedChild.lastName };
 		try {
-			if (action === "add") {
+			if (action === "add" && existingAccount) {
+				//their contact details are copied from their account on the server
+				await api.secondaryCaretakers.addPrimaryToChild({
+					...child,
+					caretakerFirstName: existingAccount.firstName,
+					caretakerLastName: existingAccount.lastName,
+				});
+			} else if (action === "add") {
 				await api.secondaryCaretakers.addToChild({
 					...child,
 					firstName: details.firstName,
@@ -94,7 +123,8 @@ function ChildProfilesPage() {
 			return;
 		}
 		setPendingCaretakerChange(null);
-		setCaretakerForm(emptyCaretakerForm);
+		if (existingAccount) setExistingCaretakerName("");
+		else setCaretakerForm(emptyCaretakerForm);
 		reload();
 	}
 
@@ -273,8 +303,28 @@ function ChildProfilesPage() {
 										<li key={caretaker}><span>{caretaker}</span><button className="remove-caretaker-button" type="button" onClick={() => handleRemoveCaretaker(caretaker)}>Remove</button></li>
 									))}
 								</ul>
-								<form className="caretaker-editor-add" onSubmit={handleAddCaretaker}>
-									<label htmlFor="caretaker-first-name">Add a caretaker</label>
+								<form className="caretaker-editor-add" onSubmit={handleAddExistingCaretaker}>
+									<label htmlFor="existing-caretaker">Add a caretaker who already has an account</label>
+									<p className="caretaker-editor-hint">Their contact details are filled in from their account.</p>
+									<div className="caretaker-form-fields">
+										<select
+											id="existing-caretaker"
+											className="caretaker-form-field-wide"
+											value={existingCaretakerName}
+											onChange={(event) => setExistingCaretakerName(event.target.value)}
+											disabled={availableExistingCaretakers.length === 0}
+											required
+										>
+											<option value="">{linkableCaretakers === null ? "Loading accounts…" : availableExistingCaretakers.length === 0 ? "No other accounts to add" : "Select a caretaker"}</option>
+											{availableExistingCaretakers.map((person) => (
+												<option key={fullName(person)} value={fullName(person)}>{fullName(person)}</option>
+											))}
+										</select>
+										<button className="approve-button" type="submit" disabled={!existingCaretakerName}>Add caretaker</button>
+									</div>
+								</form>
+								<form className="caretaker-editor-add caretaker-editor-add--new" onSubmit={handleAddCaretaker}>
+									<label htmlFor="caretaker-first-name">Or add someone new</label>
 									<div className="caretaker-form-fields">
 										<input id="caretaker-first-name" name="firstName" type="text" placeholder="First name" value={caretakerForm.firstName} onChange={handleCaretakerFieldChange} required />
 										<input id="caretaker-last-name" name="lastName" type="text" placeholder="Last name" value={caretakerForm.lastName} onChange={handleCaretakerFieldChange} required />

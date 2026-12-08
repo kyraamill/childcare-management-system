@@ -54,7 +54,10 @@ public class ChildRequest {
         throw new IllegalArgumentException("Request type must be \"Add\" or \"Removal\", not \"" + type + "\"");
     }
 
-    public String getGroup() { return group; }
+    /** Worked out from the date of birth (any group the client sent is ignored when one is known). */
+    public String getGroup() {
+        return dateOfBirth != null ? AgeGroups.groupFor(dateOfBirth) : group;
+    }
     public void setGroup(String group) { this.group = group; }
 
     public String getFirstName() { return firstName; }
