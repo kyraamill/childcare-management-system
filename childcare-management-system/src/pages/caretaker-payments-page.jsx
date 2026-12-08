@@ -9,6 +9,29 @@ import { useApiData } from "../api/useApiData";
 
 const emptyForm = { amount: "", cardName: "", cardNumber: "", expirationDate: "", cvv: "" };
 
+function passesLuhnCheck(cardNumber) {
+	if (!/^\d{13,19}$/.test(cardNumber)) return false;
+	let sum = 0;
+	const doubleDigitAt = cardNumber.length % 2;
+	for (let index = 0; index < cardNumber.length; index += 1) {
+		let digit = Number(cardNumber[index]);
+		if (index % 2 === doubleDigitAt) {
+			digit *= 2;
+			if (digit > 9) digit -= 9;
+		}
+		sum += digit;
+	}
+	return sum % 10 === 0;
+}
+
+function isValidExpirationDate(value) {
+	if (!/^\d{4}-\d{2}$/.test(value)) return false;
+	const [year, month] = value.split("-").map(Number);
+	if (month < 1 || month > 12) return false;
+	const now = new Date();
+	return year > now.getFullYear() || (year === now.getFullYear() && month >= now.getMonth() + 1);
+}
+
 //the caretaker's children, plus their payment records (each record is a bill: amount due / amount paid)
 async function loadPayments(user) {
 	if (!user?.firstName) return { children: [], payments: [] };
@@ -52,9 +75,9 @@ function CaretakerPaymentsPage() {
 	function handleFormChange(event) {
 		const { name, value } = event.target;
 		const nextValue = name === "cardNumber"
-			? value.replace(/\D/g, "").replace(/^0+/, "").slice(0, 16)
+			? value.replace(/\D/g, "").slice(0, 19)
 			: name === "cvv"
-				? value.replace(/\D/g, "").slice(0, 3)
+				? value.replace(/\D/g, "").slice(0, 4)
 				: value;
 		setForm((currentForm) => ({ ...currentForm, [name]: nextValue }));
 	}
@@ -75,15 +98,20 @@ function CaretakerPaymentsPage() {
 		}
 
 		const cardNumber = form.cardNumber;
-		if (!form.cardName.trim() || !/^[1-9]\d{15}$/.test(cardNumber)) {
-			setMessage("Enter the cardholder name and a 16-digit card number that does not start with 0.");
+		if (!form.cardName.trim()) {
+			setMessage("Enter the name shown on the card.");
 			return;
 		}
-		if (!/^\d{3}$/.test(form.cvv)) {
-			setMessage("Enter a valid 3-digit CVV.");
+		if (!passesLuhnCheck(cardNumber)) {
+			setMessage("Enter a valid card number with 13 to 19 digits.");
 			return;
 		}
-		if (!form.expirationDate || new Date(`${form.expirationDate}-01T00:00:00`) < new Date(new Date().toISOString().slice(0, 7) + "-01T00:00:00")) {
+		const isAmericanExpress = /^3[47]/.test(cardNumber);
+		if (!(isAmericanExpress ? /^\d{4}$/ : /^\d{3}$/).test(form.cvv)) {
+			setMessage(isAmericanExpress ? "Enter the 4-digit security code." : "Enter the 3-digit security code.");
+			return;
+		}
+		if (!isValidExpirationDate(form.expirationDate)) {
 			setMessage("Enter a valid current or future expiration date.");
 			return;
 		}
@@ -190,10 +218,10 @@ function CaretakerPaymentsPage() {
 							<label className="staff-form-field"><span>Amount</span><input name="amount" type="number" min="0.01" step="0.01" max={selectedBill ? balanceOf(selectedBill) : undefined} value={form.amount} onChange={handleFormChange} placeholder="0.00" required /></label>
 							<div className="staff-form-field"><span>Payment method</span><div className="locked-caretaker-field" aria-label="Payment method, Credit card"><strong>Credit card</strong><span className="locked-caretaker-badge">Required</span></div></div>
 							<label className="staff-form-field"><span>Cardholder name</span><input name="cardName" type="text" value={form.cardName} onChange={handleFormChange} autoComplete="cc-name" required /></label>
-							<label className="staff-form-field"><span>Card number</span><input name="cardNumber" type="text" inputMode="numeric" maxLength="16" pattern="[1-9][0-9]{15}" value={form.cardNumber} onChange={handleFormChange} placeholder="1234567890123456" autoComplete="cc-number" required /></label>
+							<label className="staff-form-field"><span>Card number</span><input name="cardNumber" type="text" inputMode="numeric" maxLength="19" pattern="[0-9]{13,19}" value={form.cardNumber} onChange={handleFormChange} placeholder="1234567890123456" autoComplete="cc-number" required /></label>
 							<div className="caretaker-card-details">
 								<label className="staff-form-field"><span>Expiration date</span><input name="expirationDate" type="month" value={form.expirationDate} onChange={handleFormChange} autoComplete="cc-exp" required /></label>
-								<label className="staff-form-field"><span>CVV</span><input name="cvv" type="password" inputMode="numeric" maxLength="3" pattern="[0-9]{3}" value={form.cvv} onChange={handleFormChange} autoComplete="cc-csc" required /></label>
+								<label className="staff-form-field"><span>CVV</span><input name="cvv" type="password" inputMode="numeric" maxLength="4" pattern="[0-9]{3,4}" value={form.cvv} onChange={handleFormChange} autoComplete="cc-csc" required /></label>
 							</div>
 							<button className="approve-button" type="submit">Submit payment</button>
 						</>
