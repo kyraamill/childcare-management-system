@@ -220,7 +220,7 @@ public class ChildManagementMain {
             Child child = dbChildren.retrieveChild(request.getFirstName(), request.getLastName());
             if (child == null) throw notFound("Child", request.getFirstName(), request.getLastName());
             if (request.getDateOfBirth() == null) request.setDateOfBirth(child.getDateOfBirth());
-            if (request.getGroup() == null) request.setGroup(child.getGroup());
+            request.setGroup(child.getGroup()); // the child's color group, e.g. "Blue Cubs"
             if (request.getPrimaryCaretakerFirstName() == null) {
                 request.setPrimaryCaretakerFirstName(child.getPrimaryCaretakerFirstName());
                 request.setPrimaryCaretakerLastName(child.getPrimaryCaretakerLastName());
@@ -534,9 +534,22 @@ public class ChildManagementMain {
         if (ChildRequest.REMOVE.equals(request.getRequestType())) {
             dbChildren.archiveChild(request.getFirstName(), request.getLastName());
         } else {
-            dbChildren.storeChild(new Child(request.getFirstName(), request.getLastName(),
-                    request.getPrimaryCaretakerFirstName(), request.getPrimaryCaretakerLastName(),
-                    request.getDateOfBirth(), medicationsFromRequest(request), request.getGroup()));
+            // Put the child in the first color group of their age band that has room.
+            synchronized (DBInterfaceChildren.GROUP_LOCK) {
+                String band = AgeGroups.bandFor(request.getDateOfBirth());
+                String group = band == null ? null
+                        : AgeGroups.firstWithRoom(band, dbChildren.countActiveChildrenByGroup());
+                if (band != null && group == null) {
+                    // Put the request back so staff can approve it once a place opens up.
+                    reviewingChildRequests.put(key(firstName, lastName), request);
+                    throw new IllegalArgumentException("All " + AgeGroups.COLORS.size() + " " + band
+                            + " groups are full (" + AgeGroups.maxSize(band) + " children each), so "
+                            + request.getFirstName() + " " + request.getLastName() + " can't be added yet.");
+                }
+                dbChildren.storeChild(new Child(request.getFirstName(), request.getLastName(),
+                        request.getPrimaryCaretakerFirstName(), request.getPrimaryCaretakerLastName(),
+                        request.getDateOfBirth(), medicationsFromRequest(request), group));
+            }
         }
         dbChildRequests.deleteChildRequest(request.getFirstName(), request.getLastName());
     }

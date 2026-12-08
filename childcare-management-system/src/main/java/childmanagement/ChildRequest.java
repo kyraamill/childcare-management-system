@@ -54,9 +54,15 @@ public class ChildRequest {
         throw new IllegalArgumentException("Request type must be \"Add\" or \"Removal\", not \"" + type + "\"");
     }
 
-    /** Worked out from the date of birth (any group the client sent is ignored when one is known). */
+    /**
+     * For a removal request, the child's color group (e.g. "Blue Cubs"). For an add request, the age
+     * band the child will join (e.g. "Cubs"), worked out from the date of birth; the color group is
+     * chosen when staff approve. A group the client sent is ignored when the date of birth is known.
+     */
     public String getGroup() {
-        return dateOfBirth != null ? AgeGroups.groupFor(dateOfBirth) : group;
+        if (dateOfBirth == null) return group;
+        String band = AgeGroups.bandFor(dateOfBirth);
+        return AgeGroups.isGroupIn(group, band) ? group : band;
     }
     public void setGroup(String group) { this.group = group; }
 

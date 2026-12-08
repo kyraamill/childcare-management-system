@@ -34,10 +34,8 @@ public class Child {
     public String getPrimaryCaretakerLastName() { return primaryCaretakerLastName; }
     public LocalDate getDateOfBirth() { return dateOfBirth; }
     public List<Medication> getMedications() { return medications; }
-    /** Worked out from the date of birth, so it stays right as the child gets older. */
-    public String getGroup() {
-        return dateOfBirth != null ? AgeGroups.groupFor(dateOfBirth) : group;
-    }
+    /** The child's color group, e.g. "Blue Cubs" (assigned by the server; see AgeGroups). */
+    public String getGroup() { return group; }
     public boolean getArchivedStatus() { return archivedStatus; }
 
     public void setFirstName(String firstName) { this.firstName = firstName; }

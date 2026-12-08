@@ -7,7 +7,9 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Communicates with the 'childrecords' table. Each child's medications are saved and loaded
@@ -47,31 +49,79 @@ public class DBInterfaceChildren {
     }
 
     /**
-     * Rewrites the stored `Group` of every child whose age has moved them into a new group.
-     * The app always works the group out from the date of birth; this just keeps the column in step.
-     * @return the number of children whose group changed
+     * Held while choosing a color group and saving it, so two changes at once can't both take the
+     * last place in a group.
      */
-    public int refreshGroups() {
-        String select = "SELECT FirstName, LastName, DateOfBirth, `Group` FROM childrecords";
-        String update = "UPDATE childrecords SET `Group` = ? WHERE FirstName = ? AND LastName = ?";
-        int changed = 0;
+    static final Object GROUP_LOCK = new Object();
+
+    /** The result of refreshGroups: how many children moved, and who couldn't be placed. */
+    public record GroupRefresh(int moved, List<String> unplaced) { }
+
+    /** How many active children are in each color group now. */
+    public Map<String, Integer> countActiveChildrenByGroup() {
+        String sql = "SELECT `Group`, COUNT(*) AS N FROM childrecords WHERE ArchivedStatus = ? "
+                + "AND `Group` IS NOT NULL GROUP BY `Group`";
+        Map<String, Integer> counts = new HashMap<>();
         try (Connection conn = Database.getConnection();
-             PreparedStatement sel = conn.prepareStatement(select);
-             PreparedStatement upd = conn.prepareStatement(update);
-             ResultSet rs = sel.executeQuery()) {
-            while (rs.next()) {
-                Date dob = rs.getDate("DateOfBirth");
-                String group = AgeGroups.groupFor(dob == null ? null : dob.toLocalDate());
-                if (group == null || group.equals(rs.getString("Group"))) continue;
-                upd.setString(1, group);
-                upd.setString(2, rs.getString("FirstName"));
-                upd.setString(3, rs.getString("LastName"));
-                changed += upd.executeUpdate();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, DBValues.ACTIVE);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) counts.put(rs.getString("Group"), rs.getInt("N"));
+            }
+        } catch (SQLException e) {
+            throw new DatabaseException("Could not count children per group", e);
+        }
+        return counts;
+    }
+
+    /**
+     * Moves every active child who isn't in a color group of their current age band (because they
+     * had a birthday, or have an old group name) into the first color group of that band with room.
+     * Children already in a right group stay where they are. A child is left unchanged, and listed
+     * in unplaced, if every group of their band is full.
+     * Call while holding GROUP_LOCK.
+     */
+    public GroupRefresh refreshGroups() {
+        String select = "SELECT FirstName, LastName, DateOfBirth, `Group` FROM childrecords "
+                + "WHERE ArchivedStatus = ? ORDER BY DateOfBirth, LastName, FirstName";
+        String update = "UPDATE childrecords SET `Group` = ? WHERE FirstName = ? AND LastName = ?";
+        Map<String, Integer> counts = new HashMap<>();
+        List<String[]> toPlace = new ArrayList<>(); // {first, last, band}
+        int moved = 0;
+        List<String> unplaced = new ArrayList<>();
+        try (Connection conn = Database.getConnection()) {
+            try (PreparedStatement sel = conn.prepareStatement(select)) {
+                sel.setString(1, DBValues.ACTIVE);
+                try (ResultSet rs = sel.executeQuery()) {
+                    while (rs.next()) {
+                        Date dob = rs.getDate("DateOfBirth");
+                        String band = AgeGroups.bandFor(dob == null ? null : dob.toLocalDate());
+                        String group = rs.getString("Group");
+                        if (band == null) continue;
+                        if (AgeGroups.isGroupIn(group, band)) counts.merge(group, 1, Integer::sum);
+                        else toPlace.add(new String[] { rs.getString("FirstName"), rs.getString("LastName"), band });
+                    }
+                }
+            }
+            try (PreparedStatement upd = conn.prepareStatement(update)) {
+                for (String[] child : toPlace) {
+                    String group = AgeGroups.firstWithRoom(child[2], counts);
+                    if (group == null) {
+                        unplaced.add(child[0] + " " + child[1] + " (all " + child[2] + " groups are full)");
+                        continue;
+                    }
+                    upd.setString(1, group);
+                    upd.setString(2, child[0]);
+                    upd.setString(3, child[1]);
+                    upd.executeUpdate();
+                    counts.merge(group, 1, Integer::sum);
+                    moved++;
+                }
             }
         } catch (SQLException e) {
             throw new DatabaseException("Could not refresh child groups", e);
         }
-        return changed;
+        return new GroupRefresh(moved, unplaced);
     }
 
     public Child retrieveChild(String firstName, String lastName) {
