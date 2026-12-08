@@ -18,17 +18,7 @@ Please review new details in /database/README.md for how to update database
 ## 2 Factor Athentication Connection
 Create a mail.properties file following mail.properties.example
 
-## Login Examples
-**Admin Logins**
+## Admin Login
 
 Username: Admin12 | Password: Admin1234
 
-**Staff Logins**
-
-Username: Staff12 | Password: Staff1234
-
-Username: JohnD03 | Password: Staff1234
-
-**Caretaker Logins**
-
-Username: JaneD03 | Password: Care1234
