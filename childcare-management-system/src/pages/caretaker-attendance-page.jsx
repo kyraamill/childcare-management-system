@@ -30,7 +30,7 @@ function CaretakerAttendancePage() {
 	const childRecords = selectedChild ? (data?.events ?? []).filter((record) => (
 		record.childName === selectedChild.name && (!selectedDate || record.date === selectedDate)
 	)) : [];
-	const recordsPerPage = 10;
+	const recordsPerPage = 5;
 	const historyPageCount = Math.ceil(childRecords.length / recordsPerPage);
 	const visibleRecords = childRecords.slice(
 		historyPage * recordsPerPage,
@@ -84,7 +84,7 @@ function CaretakerAttendancePage() {
 					</div>
 				</section>
 
-				<section className="caretaker-child-panel caretaker-payment-history">
+				<section className="caretaker-child-panel caretaker-payment-history caretaker-attendance-history">
 					<p className="eyebrow">Attendance history</p>
 					<h2>{selectedChild.name}&apos;s attendance</h2>
 					<div className="attendance-date-filter">

@@ -100,7 +100,7 @@ function StaffAttendancePage() {
 			: true;
 		return matchesDate && matchesChild;
 	});
-	const recordsPerPage = 10;
+	const recordsPerPage = 5;
 	const historyPageCount = Math.ceil(filteredRecords.length / recordsPerPage);
 	const visibleRecords = filteredRecords.slice(
 		historyPage * recordsPerPage,
