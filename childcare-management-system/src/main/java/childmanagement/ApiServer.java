@@ -695,13 +695,35 @@ public class ApiServer {
             System.err.println("Warning: email is not set up (see mail.properties.example). Nobody can log in "
                     + "until it is, because the verification code can't be sent.");
         }
-        // Children move up a group as they get older; bring the stored groups up to date.
+        // Children move up an age band as they get older: place them in a color group of their
+        // new band now, and again every night just after midnight.
+        refreshChildGroups();
+        java.util.concurrent.ScheduledExecutorService nightly =
+                java.util.concurrent.Executors.newSingleThreadScheduledExecutor(r -> {
+                    Thread t = new Thread(r, "child-group-refresh");
+                    t.setDaemon(true);
+                    return t;
+                });
+        java.time.LocalDateTime now = java.time.LocalDateTime.now();
+        java.time.LocalDateTime next = now.toLocalDate().plusDays(1).atTime(0, 5);
+        nightly.scheduleAtFixedRate(ApiServer::refreshChildGroups,
+                java.time.Duration.between(now, next).toSeconds(), java.util.concurrent.TimeUnit.DAYS.toSeconds(1),
+                java.util.concurrent.TimeUnit.SECONDS);
+        new ApiServer().start(port);
+    }
+
+    private static void refreshChildGroups() {
         try {
-            int moved = new DBInterfaceChildren().refreshGroups();
-            if (moved > 0) System.out.println("Moved " + moved + " child(ren) into their new age group.");
-        } catch (DatabaseException e) {
+            DBInterfaceChildren.GroupRefresh result;
+            synchronized (DBInterfaceChildren.GROUP_LOCK) {
+                result = new DBInterfaceChildren().refreshGroups();
+            }
+            if (result.moved() > 0) System.out.println("Placed " + result.moved() + " child(ren) in a new group.");
+            for (String child : result.unplaced()) {
+                System.err.println("Warning: no room to move " + child + "; their group was left unchanged.");
+            }
+        } catch (RuntimeException e) {
             System.err.println("Warning: could not refresh child groups: " + e.getMessage());
         }
-        new ApiServer().start(port);
     }
 }

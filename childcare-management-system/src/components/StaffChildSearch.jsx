@@ -56,7 +56,7 @@ function StaffChildSearch() {
 								type="search"
 								value={searchTerm}
 								onChange={handleSearchChange}
-								placeholder="e.g. Emma or Sunflowers"
+								placeholder="e.g. Emma or Blue Cubs"
 							/>
 							<button className="login-button user-search-button" type="submit">Search</button>
 						</div>
