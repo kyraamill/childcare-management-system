@@ -46,6 +46,34 @@ public class DBInterfaceChildren {
         }
     }
 
+    /**
+     * Rewrites the stored `Group` of every child whose age has moved them into a new group.
+     * The app always works the group out from the date of birth; this just keeps the column in step.
+     * @return the number of children whose group changed
+     */
+    public int refreshGroups() {
+        String select = "SELECT FirstName, LastName, DateOfBirth, `Group` FROM childrecords";
+        String update = "UPDATE childrecords SET `Group` = ? WHERE FirstName = ? AND LastName = ?";
+        int changed = 0;
+        try (Connection conn = Database.getConnection();
+             PreparedStatement sel = conn.prepareStatement(select);
+             PreparedStatement upd = conn.prepareStatement(update);
+             ResultSet rs = sel.executeQuery()) {
+            while (rs.next()) {
+                Date dob = rs.getDate("DateOfBirth");
+                String group = AgeGroups.groupFor(dob == null ? null : dob.toLocalDate());
+                if (group == null || group.equals(rs.getString("Group"))) continue;
+                upd.setString(1, group);
+                upd.setString(2, rs.getString("FirstName"));
+                upd.setString(3, rs.getString("LastName"));
+                changed += upd.executeUpdate();
+            }
+        } catch (SQLException e) {
+            throw new DatabaseException("Could not refresh child groups", e);
+        }
+        return changed;
+    }
+
     public Child retrieveChild(String firstName, String lastName) {
         String sql = "SELECT * FROM childrecords WHERE FirstName = ? AND LastName = ?";
         try (Connection conn = Database.getConnection();

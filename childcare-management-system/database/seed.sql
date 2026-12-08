@@ -52,16 +52,16 @@ UNLOCK TABLES;
 
 LOCK TABLES `childrecords` WRITE;
 /*!40000 ALTER TABLE `childrecords` DISABLE KEYS */;
-INSERT INTO `childrecords` (`FirstName`, `LastName`, `DateOfBirth`, `PrimaryCaretakerFirstName`, `PrimaryCaretakerLastName`, `Group`, `ArchivedStatus`) VALUES ('Akalya','Kapoor','2024-12-29','Urmila','Kapoor','Unassigned','Active');
-INSERT INTO `childrecords` (`FirstName`, `LastName`, `DateOfBirth`, `PrimaryCaretakerFirstName`, `PrimaryCaretakerLastName`, `Group`, `ArchivedStatus`) VALUES ('Alex','Marcos','2024-12-17','Rafael','Marcos','Unassigned','Active');
+INSERT INTO `childrecords` (`FirstName`, `LastName`, `DateOfBirth`, `PrimaryCaretakerFirstName`, `PrimaryCaretakerLastName`, `Group`, `ArchivedStatus`) VALUES ('Akalya','Kapoor','2024-12-29','Urmila','Kapoor','Lambs','Active');
+INSERT INTO `childrecords` (`FirstName`, `LastName`, `DateOfBirth`, `PrimaryCaretakerFirstName`, `PrimaryCaretakerLastName`, `Group`, `ArchivedStatus`) VALUES ('Alex','Marcos','2024-12-17','Rafael','Marcos','Lambs','Active');
 INSERT INTO `childrecords` (`FirstName`, `LastName`, `DateOfBirth`, `PrimaryCaretakerFirstName`, `PrimaryCaretakerLastName`, `Group`, `ArchivedStatus`) VALUES ('Emma','Doe','2021-03-14','Jane','Doe','Sunflowers','Active');
-INSERT INTO `childrecords` (`FirstName`, `LastName`, `DateOfBirth`, `PrimaryCaretakerFirstName`, `PrimaryCaretakerLastName`, `Group`, `ArchivedStatus`) VALUES ('Julian','Marcos','2023-01-18','Rafael','Marcos','Unassigned','Active');
+INSERT INTO `childrecords` (`FirstName`, `LastName`, `DateOfBirth`, `PrimaryCaretakerFirstName`, `PrimaryCaretakerLastName`, `Group`, `ArchivedStatus`) VALUES ('Julian','Marcos','2023-01-18','Rafael','Marcos','Cubs','Active');
 INSERT INTO `childrecords` (`FirstName`, `LastName`, `DateOfBirth`, `PrimaryCaretakerFirstName`, `PrimaryCaretakerLastName`, `Group`, `ArchivedStatus`) VALUES ('Leo','Richardson','2022-03-29','Walker','Richardson','Sunflowers','Active');
 INSERT INTO `childrecords` (`FirstName`, `LastName`, `DateOfBirth`, `PrimaryCaretakerFirstName`, `PrimaryCaretakerLastName`, `Group`, `ArchivedStatus`) VALUES ('Lucas','Perez','2020-11-23','Mark','Perez','Bluebirds','Active');
-INSERT INTO `childrecords` (`FirstName`, `LastName`, `DateOfBirth`, `PrimaryCaretakerFirstName`, `PrimaryCaretakerLastName`, `Group`, `ArchivedStatus`) VALUES ('Mahima','Patel','2024-08-16','Ravi','Kapoor','Unassigned','Active');
+INSERT INTO `childrecords` (`FirstName`, `LastName`, `DateOfBirth`, `PrimaryCaretakerFirstName`, `PrimaryCaretakerLastName`, `Group`, `ArchivedStatus`) VALUES ('Mahima','Patel','2024-08-16','Ravi','Kapoor','Cubs','Active');
 INSERT INTO `childrecords` (`FirstName`, `LastName`, `DateOfBirth`, `PrimaryCaretakerFirstName`, `PrimaryCaretakerLastName`, `Group`, `ArchivedStatus`) VALUES ('Noah','Doe','2022-07-02','Jane','Doe','Sunflowers','Active');
-INSERT INTO `childrecords` (`FirstName`, `LastName`, `DateOfBirth`, `PrimaryCaretakerFirstName`, `PrimaryCaretakerLastName`, `Group`, `ArchivedStatus`) VALUES ('Rhett','Richardson','2024-12-06','Walker','Richardson','Unassigned','Active');
-INSERT INTO `childrecords` (`FirstName`, `LastName`, `DateOfBirth`, `PrimaryCaretakerFirstName`, `PrimaryCaretakerLastName`, `Group`, `ArchivedStatus`) VALUES ('Shanti','Kapoor','2023-01-02','Urmila','Kapoor','Unassigned','Active');
+INSERT INTO `childrecords` (`FirstName`, `LastName`, `DateOfBirth`, `PrimaryCaretakerFirstName`, `PrimaryCaretakerLastName`, `Group`, `ArchivedStatus`) VALUES ('Rhett','Richardson','2024-12-06','Walker','Richardson','Cubs','Active');
+INSERT INTO `childrecords` (`FirstName`, `LastName`, `DateOfBirth`, `PrimaryCaretakerFirstName`, `PrimaryCaretakerLastName`, `Group`, `ArchivedStatus`) VALUES ('Shanti','Kapoor','2023-01-02','Urmila','Kapoor','Cubs','Active');
 /*!40000 ALTER TABLE `childrecords` ENABLE KEYS */;
 UNLOCK TABLES;
 

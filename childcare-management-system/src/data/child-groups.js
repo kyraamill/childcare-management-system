@@ -15,12 +15,14 @@ export function getAgeGroup(dateOfBirth) {
 	return { label: "6+ years", maxSize: 6 };
 }
 
+// The server works out the real group (AgeGroups.java); this is for previews. Keep the two in step.
 export function getGroupForChild(dateOfBirth) {
 	const ageGroup = getAgeGroup(dateOfBirth);
 
+	if (ageGroup.label === "0-1 years") return "Lambs";
+	if (ageGroup.label === "1-3 years") return "Cubs";
 	if (ageGroup.label === "3-5 years") return "Sunflowers";
-	if (ageGroup.label === "6+ years") return "Bluebirds";
-	return "Unassigned";
+	return "Bluebirds";
 }
 
 export function formatChildGroup(child) {

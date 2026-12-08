@@ -680,6 +680,13 @@ public class ApiServer {
             System.err.println("Warning: email is not set up (see mail.properties.example). Nobody can log in "
                     + "until it is, because the verification code can't be sent.");
         }
+        // Children move up a group as they get older; bring the stored groups up to date.
+        try {
+            int moved = new DBInterfaceChildren().refreshGroups();
+            if (moved > 0) System.out.println("Moved " + moved + " child(ren) into their new age group.");
+        } catch (DatabaseException e) {
+            System.err.println("Warning: could not refresh child groups: " + e.getMessage());
+        }
         new ApiServer().start(port);
     }
 }
