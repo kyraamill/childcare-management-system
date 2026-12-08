@@ -7,6 +7,7 @@ import { api } from "../api";
 import { getSessionUser, fullName } from "../api/session";
 import { loadCaretakerChildren } from "../api/records";
 import { useApiData } from "../api/useApiData";
+import { formatChildGroup } from "../data/child-groups";
 
 const emptyCaretakerForm = { firstName: "", lastName: "", phone: "", email: "", mailingAddress: "", city: "", state: "", zip: "" };
 
@@ -235,7 +236,7 @@ function ChildProfilesPage() {
 								<div><dt>First name</dt><dd>{selectedChild.firstName}</dd></div>
 								<div><dt>Last name</dt><dd>{selectedChild.lastName}</dd></div>
 								<div><dt>Date of birth</dt><dd>{selectedChild.dateOfBirth}</dd></div>
-								<div><dt>Group</dt><dd>{selectedChild.group || "Not assigned"}</dd></div>
+								<div><dt>Group</dt><dd>{selectedChild.group ? formatChildGroup(selectedChild) : "Not assigned"}</dd></div>
 								<div><dt>Primary caretaker&apos;s first name</dt><dd>{selectedChild.primaryCaretakerFirstName}</dd></div>
 								<div><dt>Primary caretaker&apos;s last name</dt><dd>{selectedChild.primaryCaretakerLastName}</dd></div>
 								<div>
