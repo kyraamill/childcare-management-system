@@ -3,8 +3,11 @@ import { usStateAbbreviations } from "../data/us-states";
 import { Button, Modal } from "react-bootstrap";
 import { api } from "../api";
 
-export function ChangePasswordDialog({ show, onClose }) {
-    const [oldPassword, setOldPassword] = useState("");
+//required = the user is still on a temporary password and must change it before using the site:
+//the dialog can't be dismissed, "Cancel" becomes "Log Out" (onClose), and onChanged runs after success.
+//currentPassword = the temporary password they just logged in with, so they don't have to type it again.
+export function ChangePasswordDialog({ show, onClose, required = false, currentPassword = "", onChanged }) {
+    const [oldPassword, setOldPassword] = useState(currentPassword);
     const [newPassword, setNewPassword] = useState("");
     const [confirmPassword, setConfirmPassword] = useState("");
     const [passwordError, setPasswordError] = useState("");
@@ -36,6 +39,10 @@ export function ChangePasswordDialog({ show, onClose }) {
             setPasswordError(error.message);
             return;
         }
+        if (required) {
+            onChanged?.();
+            return;
+        }
         handleClose();
         setPasswordChanged(true);
     }
@@ -46,22 +53,27 @@ export function ChangePasswordDialog({ show, onClose }) {
 
     return (
         <>
-            <Modal show={show} onHide={handleClose}>
-                <Modal.Header closeButton>
-                    <Modal.Title>Change Password</Modal.Title>
+            <Modal show={show} onHide={handleClose} backdrop={required ? "static" : true} keyboard={!required}>
+                <Modal.Header closeButton={!required}>
+                    <Modal.Title>{required ? "Choose a New Password" : "Change Password"}</Modal.Title>
                 </Modal.Header>
                 <form id="change-password-form" className="create-account-form change-password-form" onSubmit={handleSubmit}>
                     <Modal.Body>
-                        <label htmlFor="old-password">Old password</label>
-                        <input
-                            id="old-password"
-                            name="oldPassword"
-                            type="password"
-                            value={oldPassword}
-                            onChange={(event) => setOldPassword(event.target.value)}
-                            autoComplete="current-password"
-                            required
-                        />
+                        {required && <p>You signed in with a temporary password. Please choose your own password to continue.</p>}
+                        {!(required && currentPassword) && (
+                            <>
+                                <label htmlFor="old-password">{required ? "Temporary password" : "Old password"}</label>
+                                <input
+                                    id="old-password"
+                                    name="oldPassword"
+                                    type="password"
+                                    value={oldPassword}
+                                    onChange={(event) => setOldPassword(event.target.value)}
+                                    autoComplete="current-password"
+                                    required
+                                />
+                            </>
+                        )}
 
                         <label htmlFor="new-password">New password</label>
                         <input
@@ -104,7 +116,7 @@ export function ChangePasswordDialog({ show, onClose }) {
                         Change Password
                     </Button>
                     <Button className="cancel-button" type="button" onClick={handleClose}>
-                        Cancel
+                        {required ? "Log Out" : "Cancel"}
                     </Button>
                 </Modal.Footer>
             </Modal>

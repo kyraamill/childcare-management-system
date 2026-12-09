@@ -162,6 +162,7 @@ CREATE TABLE `logincredentials` (
   `Email` varchar(254) NOT NULL,
   `Password` varchar(255) NOT NULL,
   `Role` enum('Admin','Staff','Caretaker') NOT NULL,
+  `MustChangePassword` tinyint(1) NOT NULL DEFAULT '0',
   PRIMARY KEY (`Username`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;

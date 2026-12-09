@@ -120,6 +120,9 @@ public class ChildManagementMain {
         if (newPassword == null || !newPassword.matches("(?s)(?=.*[A-Z])(?=.*[a-z])(?=.*[0-9]).{6,}")) {
             throw new IllegalArgumentException("The new password must be at least 6 characters and include an uppercase letter, a lowercase letter, and a number.");
         }
+        if (PasswordHasher.verify(newPassword, credential.getHashPassword())) {
+            throw new IllegalArgumentException("The new password must be different from the current one.");
+        }
         credential.changePassword(PasswordHasher.hash(newPassword));
         dbLogin.updateLoginCredential(credential);
     }
@@ -381,8 +384,9 @@ public class ChildManagementMain {
     private Map<String, String> createAccountFor(UserRequest request, String role) {
         String username = GenerateUsername(request.getFirstName(), request.getLastName());
         String password = GeneratePassword();
+        // temporary password: the user must replace it the first time they log in
         dbLogin.storeLoginCredential(new LoginCredentials(username, request.getEmail(),
-                PasswordHasher.hash(password), role));
+                PasswordHasher.hash(password), role, true));
         try {
             if (ROLE_STAFF.equals(role)) {
                 dbStaff.storeStaff(new Staff(request.getFirstName(), request.getLastName(), request.getEmail(),

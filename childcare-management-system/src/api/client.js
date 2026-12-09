@@ -61,6 +61,11 @@ export async function request(path, { method = "GET", body, query } = {}) {
 		if (window.location.pathname !== "/") window.location.assign("/?expired=1");
 	}
 
+	// 403 with passwordChangeRequired = still on a temporary password; the login page asks for a new one.
+	if (response.status === 403 && data?.passwordChangeRequired) {
+		if (window.location.pathname !== "/") window.location.assign("/?changePassword=1");
+	}
+
 	if (!response.ok) {
 		throw new ApiError(data?.error ?? `Request failed (${response.status})`, response.status);
 	}

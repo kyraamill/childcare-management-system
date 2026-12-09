@@ -23,7 +23,8 @@ export const api = {
 		login: (username, password) => post("/api/login", { username, password }),
 		/**
 		 * Step 2: the code from the email. Starts the session.
-		 * @returns {Promise<{username, email, role, displayName}>}
+		 * @returns {Promise<{username, email, role, displayName, mustChangePassword}>}
+		 *   mustChangePassword: still on a temporary password; every other route is refused until it is changed
 		 */
 		verifyCode: (challengeId, code) => post("/api/login/verify", { challengeId, code }),
 		/** Emails a new code for the same login attempt. */

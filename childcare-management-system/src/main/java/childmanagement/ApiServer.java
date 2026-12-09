@@ -32,6 +32,8 @@ import java.util.concurrent.Executors;
  *    request with 401 (not logged in) or 403 (logged in, but not allowed).
  *  - Caretakers may only see and change records for children they are the primary caretaker of
  *    (requireChildAccess).
+ *  - An account with a temporary (system-generated) password must change it first: until then
+ *    every route except those in PASSWORD_CHANGE_ALLOWED is refused with 403.
  *
  * Run:  java -cp "out;lib/*" childmanagement.ApiServer
  * Port: -Dapi.port=8080 (default 8080). Database settings: see Database.java.
@@ -50,6 +52,10 @@ public class ApiServer {
     private static final Set<String> STAFF_OR_CARETAKER =
             Set.of(ChildManagementMain.ROLE_STAFF, ChildManagementMain.ROLE_PRIMARY_CARETAKER);
     private static final Set<String> CARETAKER = Set.of(ChildManagementMain.ROLE_PRIMARY_CARETAKER);
+
+    /** The only logged-in routes a user on a temporary password may call. */
+    private static final Set<String> PASSWORD_CHANGE_ALLOWED =
+            Set.of("POST /api/accounts/change-password", "POST /api/logout", "GET /api/me");
 
     /** Name of the cookie that holds the session ID. */
     static final String SESSION_COOKIE = "SESSION";
@@ -176,8 +182,9 @@ public class ApiServer {
         post("/api/accounts", ADMIN, req -> {
             String username = app.GenerateUsername(req.str("firstName"), req.str("lastName"));
             String password = ChildManagementMain.GeneratePassword();
+            // temporary password: the user must replace it the first time they log in
             app.createUserAccount(new LoginCredentials(username, req.str("email"),
-                    PasswordHasher.hash(password), req.str("role")));
+                    PasswordHasher.hash(password), req.str("role"), true));
             Map<String, Object> result = new LinkedHashMap<>();
             result.put("username", username);
             result.put("password", password);
@@ -189,8 +196,10 @@ public class ApiServer {
             return ok();
         });
         // Changes the caller's own password (the username comes from their session, not the request).
+        // Also how a user on a temporary password unlocks the rest of the API.
         post("/api/accounts/change-password", LOGGED_IN, req -> {
             app.changePassword(req.session().username, req.str("oldPassword"), req.str("newPassword"));
+            sessions.clearMustChangePassword(req.session().username);
             return ok();
         });
 
@@ -512,6 +521,7 @@ public class ApiServer {
         info.put("firstName", s.firstName);
         info.put("lastName", s.lastName);
         info.put("displayName", s.firstName != null ? s.firstName + " " + s.lastName : s.username);
+        info.put("mustChangePassword", s.mustChangePassword);
         return info;
     }
 
@@ -595,8 +605,15 @@ public class ApiServer {
     }
 
     /** 403: logged in, but this user isn't allowed to do this. */
-    private static final class ForbiddenException extends RuntimeException {
+    private static class ForbiddenException extends RuntimeException {
         ForbiddenException(String message) { super(message); }
+    }
+
+    /** 403 with passwordChangeRequired: true, so the front end can send the user to change it. */
+    private static final class PasswordChangeRequiredException extends ForbiddenException {
+        PasswordChangeRequiredException() {
+            super("You must change your temporary password before continuing.");
+        }
     }
 
     /**
@@ -608,7 +625,8 @@ public class ApiServer {
         Object result;
         try {
             String path = ex.getRequestURI().getPath().replaceAll("/+$", "");
-            Endpoint endpoint = routes.get(ex.getRequestMethod() + " " + path);
+            String routeKey = ex.getRequestMethod() + " " + path;
+            Endpoint endpoint = routes.get(routeKey);
             if (endpoint == null) {
                 status = 404;
                 result = error("No API route for " + ex.getRequestMethod() + " " + path);
@@ -617,6 +635,11 @@ public class ApiServer {
                 SessionManager.Session session = sessions.find(sessionIdFrom(ex));
                 // 2. Are they allowed to call this route?
                 checkAccess(endpoint.allowedRoles(), session);
+                // 2b. Still on a temporary password? Only allow changing it (or logging out).
+                if (session != null && session.mustChangePassword && !endpoint.allowedRoles().isEmpty()
+                        && !PASSWORD_CHANGE_ALLOWED.contains(routeKey)) {
+                    throw new PasswordChangeRequiredException();
+                }
                 // 3. Run it.
                 String body = new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
                 result = endpoint.route().handle(new Request(parseQuery(ex.getRequestURI().getRawQuery()),
@@ -625,6 +648,9 @@ public class ApiServer {
         } catch (UnauthorizedException e) {
             status = 401;
             result = error(e.getMessage());
+        } catch (PasswordChangeRequiredException e) {
+            status = 403;
+            result = Map.of("error", e.getMessage(), "passwordChangeRequired", true);
         } catch (ForbiddenException e) {
             status = 403;
             result = error(e.getMessage());
@@ -697,6 +723,12 @@ public class ApiServer {
         }
         // Children move up an age band as they get older: place them in a color group of their
         // new band now, and again every night just after midnight.
+        // Databases created before temporary passwords were tracked get the new column added.
+        try {
+            new DBInterfaceLoginCredentials().ensureMustChangePasswordColumn();
+        } catch (DatabaseException e) {
+            System.err.println("Warning: " + e.getMessage() + (e.getCause() != null ? " (" + e.getCause().getMessage() + ")" : ""));
+        }
         refreshChildGroups();
         java.util.concurrent.ScheduledExecutorService nightly =
                 java.util.concurrent.Executors.newSingleThreadScheduledExecutor(r -> {

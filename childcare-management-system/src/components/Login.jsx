@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { CreateAccountMenu } from "./CreateAccountMenu";
+import { ChangePasswordDialog, CreateAccountMenu } from "./CreateAccountMenu";
 import { api } from "../api";
-import { saveSession } from "../api/session";
+import { getSessionUser, logout, saveSession } from "../api/session";
 
 //which page each backend role goes to after logging in
 function destinationForRole(role) {
@@ -28,6 +28,27 @@ export const Login = () => {
     const [enteredCode, setEnteredCode] = useState("");
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [resendMessage, setResendMessage] = useState("");
+    //a logged-in user who still has a temporary password and must choose a new one before going on.
+    //api/client.js also sends people here with ?changePassword=1 if the server refuses a request for that reason.
+    const [userNeedingNewPassword, setUserNeedingNewPassword] = useState(() => {
+        const user = getSessionUser();
+        return searchParams.get("changePassword") === "1" && user?.mustChangePassword ? user : null;
+    });
+
+    function handlePasswordChanged() {
+        const user = { ...userNeedingNewPassword, mustChangePassword: false };
+        saveSession(user);
+        setUserNeedingNewPassword(null);
+        navigate(destinationForRole(user.role));
+    }
+
+    //refusing to change the temporary password logs the user out again
+    async function handlePasswordChangeLogout() {
+        await logout();
+        setUserNeedingNewPassword(null);
+        setPassword("");
+        navigate("/", { replace: true });
+    }
 
     //ends the code step and goes back to the username/password form
     function closeVerification(credentialsError = "") {
@@ -48,6 +69,14 @@ export const Login = () => {
         try {
             const user = await api.auth.verifyCode(challenge.challengeId, enteredCode.trim());
             saveSession(user);
+            if (user.mustChangePassword) {
+                //first login with a temporary password: it must be changed before going any further
+                setChallenge(null);
+                setEnteredCode("");
+                setErrors({});
+                setUserNeedingNewPassword(user);
+                return;
+            }
             navigate(destinationForRole(user.role));
         } catch (error) {
             //an expired code or too many wrong tries ends this login attempt
@@ -191,6 +220,15 @@ export const Login = () => {
                     {!challenge && <button className="login-button" type="submit" disabled={isSubmitting}>{isSubmitting ? "Sending code..." : "Log In"}</button>}
             </form>
             <CreateAccountMenu showCreateAccount showChangePassword={false}></CreateAccountMenu>
+            {userNeedingNewPassword && (
+                <ChangePasswordDialog
+                    show
+                    required
+                    currentPassword={password}
+                    onChanged={handlePasswordChanged}
+                    onClose={handlePasswordChangeLogout}
+                />
+            )}
         </>
     );
 };

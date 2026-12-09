@@ -39,6 +39,11 @@ public final class SessionManager {
         final Instant createdAt = Instant.now();
         /** Updated on every request; volatile because different server threads read and write it. */
         volatile Instant lastUsed = Instant.now();
+        /**
+         * True while the user is still on a temporary password. ApiServer then refuses every route
+         * except changing the password, /api/me and logging out. Cleared when they change it.
+         */
+        volatile boolean mustChangePassword;
 
         Session(String id, LoginCredentials login, String firstName, String lastName) {
             this.id = id;
@@ -47,6 +52,7 @@ public final class SessionManager {
             this.role = login.getRole();
             this.firstName = firstName;
             this.lastName = lastName;
+            this.mustChangePassword = login.isMustChangePassword();
         }
 
         public boolean hasRole(String expectedRole) {
@@ -101,6 +107,13 @@ public final class SessionManager {
     /** Ends every session for a user, e.g. after their password changes or their account is archived. */
     public void removeAllFor(String username) {
         sessions.values().removeIf(session -> session.username.equalsIgnoreCase(username));
+    }
+
+    /** The user replaced their temporary password: unlock all of their sessions. */
+    public void clearMustChangePassword(String username) {
+        for (Session session : sessions.values()) {
+            if (session.username.equalsIgnoreCase(username)) session.mustChangePassword = false;
+        }
     }
 
     /** How many people are logged in right now (printed by the server, useful for testing). */
